@@ -15,6 +15,16 @@ def _scale(w_mm, h_mm, dpi=203):
     sy = (h_mm * dpm) / canvas_h
     return sx, sy, dpm
 
+def _orient(deg):
+    deg = (deg or 0) % 360
+    if deg >= 315 or deg < 45:
+        return "N"
+    if 45 <= deg < 135:
+        return "R"
+    if 135 <= deg < 225:
+        return "I"
+    return "B"
+
 def substitute(text, ctx):
     if not isinstance(text, str):
         return text
@@ -62,7 +72,8 @@ def canvas_to_zpl(canvas_data, ctx=None, w_mm=100, h_mm=60, dpi=203):
                 if fs < 10:
                     fs = 10
                 # ^A0N,height,width
-                lines.append(f"^FO{x},{y}^A0N,{fs},{int(fs*0.8)}^FD{content}^FS")
+                orient = _orient(o.get("rotation", 0))
+                lines.append(f"^FO{x},{y}^A0{orient},{fs},{int(fs*0.8)}^FD{content}^FS")
             elif kind == "rect":
                 w = int((o.get("w") or 100) * sx)
                 h = int((o.get("h") or 50) * sy)
@@ -82,13 +93,15 @@ def canvas_to_zpl(canvas_data, ctx=None, w_mm=100, h_mm=60, dpi=203):
             elif kind == "barcode":
                 data = substitute(o.get("data_source", ""), ctx)
                 height = int((o.get("height") or 80) * sy)
-                lines.append(f"^FO{x},{y}^BCN,{height},Y,N,N^FD{data}^FS")
+                orient = _orient(o.get("rotation", 0))
+                lines.append(f"^FO{x},{y}^BC{orient},{height},Y,N,N^FD{data}^FS")
             elif kind == "qrcode":
                 data = substitute(o.get("data_source", ""), ctx)
                 size = int((o.get("size") or 90) * sy / 3) or 3
                 # ^BQ: magnification 1-10
                 mag = max(1, min(10, size // 10 if size > 10 else 3))
-                lines.append(f"^FO{x},{y}^BQN,2,{mag}^FDMA,{data}^FS")
+                orient = _orient(o.get("rotation", 0))
+                lines.append(f"^FO{x},{y}^BQ{orient},2,{mag}^FDMA,{data}^FS")
             elif kind == "datamatrix":
                 data = substitute(o.get("data_source", ""), ctx)
                 lines.append(f"^FO{x},{y}^BXN,4,200^FD{data}^FS")
