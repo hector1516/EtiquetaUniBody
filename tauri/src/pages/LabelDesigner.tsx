@@ -65,9 +65,9 @@ export default function LabelDesigner() {
   };
 
   return (
-    <div className="h-full flex flex-col gap-3 overflow-hidden">
-      <div className="card p-3 flex flex-wrap gap-2 items-end shrink-0">
-        <div className="min-w-[140px]">
+    <div className="h-full flex flex-col gap-2 overflow-hidden">
+      <div className="card p-2 flex flex-wrap gap-2 items-end shrink-0">
+        <div className="min-w-[120px]">
           <label className="text-xs text-[var(--text-muted)]">Plantilla</label>
           <select className="input text-sm" value={selectedId ?? ''} onChange={e => {
             const t = templates.find(x => x.id === Number(e.target.value));
@@ -76,37 +76,37 @@ export default function LabelDesigner() {
             {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </div>
-        <div className="min-w-[140px] flex-1">
+        <div className="min-w-[120px] flex-1">
           <label className="text-xs text-[var(--text-muted)]">Nombre</label>
           <input className="input text-sm" value={name} onChange={e => setName(e.target.value)} />
         </div>
-        <div className="w-20">
+        <div className="w-16">
           <label className="text-xs text-[var(--text-muted)]">Ancho</label>
           <input className="input text-sm" type="number" value={wMm} onChange={e => setWMm(Number(e.target.value))} />
         </div>
-        <div className="w-20">
+        <div className="w-16">
           <label className="text-xs text-[var(--text-muted)]">Alto</label>
           <input className="input text-sm" type="number" value={hMm} onChange={e => setHMm(Number(e.target.value))} />
         </div>
         <button className="btn ghost text-sm" onClick={() => { setSelectedId(null); setObjs([]); }}>Nueva</button>
       </div>
 
-      <div className="flex-1 min-h-0 flex gap-3 overflow-hidden">
+      <div className="flex-1 min-h-0 flex gap-2 overflow-hidden">
         <div className="flex-1 min-w-0 overflow-auto">
           <LabelEditor initial={objs} onSave={handleSaveObjs} />
         </div>
-        <div className="w-72 shrink-0 flex flex-col gap-3 min-h-0 overflow-hidden">
-          <div className="card p-3 space-y-2 flex-1 min-h-0 overflow-auto">
-            <h3 className="font-semibold text-sm">Tags del PLC (en vivo)</h3>
+        <div className="w-64 shrink-0 flex flex-col gap-2 min-h-0 overflow-hidden">
+          <div className="card p-2 space-y-1 flex-1 min-h-0 overflow-auto">
+            <h3 className="font-semibold text-xs">Tags PLC (en vivo)</h3>
             {plcTags ? (
               <div className="space-y-1">
                 {Object.entries(plcTags).filter(([k]) => k !== '_vars').map(([k, v]: any) => (
-                  <div key={k} className="flex items-center justify-between p-2 rounded bg-[var(--surface-2)] border border-[var(--border)]">
+                  <div key={k} className="flex items-center justify-between p-1.5 rounded bg-[var(--surface-2)] border border-[var(--border)]">
                     <div className="min-w-0">
                       <div className="text-xs text-[var(--text-muted)] truncate">{v.name}</div>
-                      <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">{v.tag_name}</div>
+                      <div className="text-[9px] font-mono text-[var(--text-muted)] truncate">{v.tag_name}</div>
                     </div>
-                    <div className="text-xs font-mono text-[var(--accent)] ml-2 shrink-0">{v.value === null ? '—' : String(v.value)}</div>
+                    <div className="text-xs font-mono text-[var(--accent)] ml-1 shrink-0">{v.value === null ? '—' : String(v.value)}</div>
                   </div>
                 ))}
               </div>
@@ -114,17 +114,17 @@ export default function LabelDesigner() {
               <div className="text-xs text-[var(--text-muted)]">Cargando…</div>
             )}
           </div>
-          <div className="card p-3 space-y-2 shrink-0">
-            <div className="flex gap-2">
-              <button className="btn ghost text-xs" onClick={preview}>Previsualizar ZPL</button>
-              <button className="btn ok text-xs" onClick={printTest}>Impresión de prueba</button>
+          <div className="card p-2 space-y-2 shrink-0">
+            <div className="flex gap-1">
+              <button className="btn ghost text-xs" onClick={preview}>Previsualizar</button>
+              <button className="btn ok text-xs" onClick={printTest}>Imprimir prueba</button>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input className="input text-xs" value={previewCtx.SERIAL} onChange={e => setPreviewCtx({ ...previewCtx, SERIAL: e.target.value })} placeholder="SERIAL de prueba" />
-              <input className="input text-xs" value={previewCtx.BATCH} onChange={e => setPreviewCtx({ ...previewCtx, BATCH: e.target.value })} placeholder="BATCH de prueba" />
+            <div className="grid grid-cols-2 gap-1">
+              <input className="input text-xs" value={previewCtx.SERIAL} onChange={e => setPreviewCtx({ ...previewCtx, SERIAL: e.target.value })} placeholder="SERIAL" />
+              <input className="input text-xs" value={previewCtx.BATCH} onChange={e => setPreviewCtx({ ...previewCtx, BATCH: e.target.value })} placeholder="BATCH" />
             </div>
             {zpl && (
-              <pre className="bg-[var(--surface-2)] border border-[var(--border)] rounded-lg p-2 text-[10px] text-[var(--text)] overflow-auto max-h-32">{zpl}</pre>
+              <pre className="bg-[var(--surface-2)] border border-[var(--border)] rounded p-1.5 text-[9px] text-[var(--text)] overflow-auto max-h-24">{zpl}</pre>
             )}
           </div>
         </div>

@@ -56,6 +56,7 @@ class LocalAudit(Base):
     batch_id = Column(String(100))
     zpl_payload = Column(Text)
     status = Column(String(50))
+    variables_json = Column(Text)  # JSON con todos los valores del PLC en el momento de impresión
     synced = Column(Boolean, default=False)   # True cuando ya se envió a SQL Server
     remote_id = Column(Integer, nullable=True)  # ID en SQL Server tras sync
 
@@ -68,7 +69,8 @@ CREATE TABLE Espumado_Etiquetas_Emitidas (
     SerialNum NVARCHAR(100),
     BatchID NVARCHAR(100),
     ZPL_Payload NVARCHAR(MAX),
-    Status NVARCHAR(50)
+    Status NVARCHAR(50),
+    Variables_JSON NVARCHAR(MAX)
 );
 """
 

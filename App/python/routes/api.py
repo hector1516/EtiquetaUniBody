@@ -17,14 +17,16 @@ _event_lock = threading.Lock()
 _last_trigger_state = {"value": None}
 
 # ---------- helpers de auditoría offline-first ----------
-def _insert_local_audit(serial, batch, zpl, status):
+def _insert_local_audit(serial, batch, zpl, status, variables=None):
     from ..database import local_db
     from ..models import LocalAudit
+    import json
     s = local_db.Session()
     try:
         rec = LocalAudit(serial_num=str(serial) if serial is not None else None,
                          batch_id=str(batch) if batch is not None else None,
-                         zpl_payload=zpl, status=status, synced=False)
+                         zpl_payload=zpl, status=status, synced=False,
+                         variables_json=json.dumps(variables) if variables else None)
         s.add(rec)
         s.commit()
         return rec.id
@@ -51,8 +53,8 @@ def _sync_one(rec_id):
             return False
         with db.engine.connect() as c:
             r = c.execute(__import__("sqlalchemy").text(
-                "INSERT INTO Espumado_Etiquetas_Emitidas (SerialNum, BatchID, ZPL_Payload, Status) VALUES (:s, :b, :z, :st)"),
-                {"s": rec.serial_num, "b": rec.batch_id, "z": rec.zpl_payload, "st": rec.status})
+                "INSERT INTO Espumado_Etiquetas_Emitidas (SerialNum, BatchID, ZPL_Payload, Status, Variables_JSON) VALUES (:s, :b, :z, :st, :v)"),
+                {"s": rec.serial_num, "b": rec.batch_id, "z": rec.zpl_payload, "st": rec.status, "v": rec.variables_json})
             c.commit()
             try:
                 rid = r.lastrowid
@@ -458,7 +460,7 @@ def _handle_trigger(trigger_tag, tag_list, p):
     status = "OK" if res.get("ok") else f"ERROR: {res.get('error')}"
 
     # log local (offline-first) y sincronizar si hay conexión
-    rid = _insert_local_audit(serial, batch, zpl, status)
+    rid = _insert_local_audit(serial, batch, zpl, status, variables=vars_flat)
     if rid:
         try:
             _sync_one(rid)
