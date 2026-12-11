@@ -149,7 +149,8 @@ export default function App() {
         </main>
       </ClickSpark>
 
-      <img src="/logo.png" alt="" aria-hidden="true" className="pointer-events-none select-none fixed bottom-4 right-4 w-40 opacity-[0.05] z-0" />
+      <img src="/logo.png" alt="" aria-hidden="true"
+        className="pointer-events-none select-none fixed bottom-0 right-0 w-[75vw] max-w-[960px] opacity-[0.10] dark:opacity-[0.16] z-0" />
 
       {showQuit && (
         <div className="modal" role="dialog" aria-modal="true">

@@ -13,3 +13,4 @@
 [2m10:25:18 a.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/Dashboard.tsx, /src/styles.css[22m
 [2m10:29:39 a.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/styles.css[22m
 [2m10:41:04 a.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/LabelDesigner.tsx, /src/styles.css[22m
+[2m10:53:07 a.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.tsx, /src/styles.css[22m
