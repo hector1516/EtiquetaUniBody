@@ -32,7 +32,15 @@ body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica
 /* micro-interactions */
 * { transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
 
-/* Hide scrollbars globally (Apple HIG: content flows, no visible scrollbars) */
+/* Staggered entrance animation for dashboard cards */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.dash-card { animation: fadeSlideUp 0.4s cubic-bezier(0.16,1,0.3,1) both; }
+.dash-card:nth-child(1) { animation-delay: 0.05s; }
+.dash-card:nth-child(2) { animation-delay: 0.1s; }
+.dash-card:nth-child(3) { animation-delay: 0.15s; }
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 button, a, input, select { transition: background-color 120ms, color 120ms, border-color 120ms, transform 80ms, box-shadow 120ms; }

@@ -7,3 +7,8 @@
 
   [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m1420[22m/[39m
 [2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+[2m10:24:16 a.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/Dashboard.tsx, /src/styles.css[22m
+[2m10:24:22 a.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/Dashboard.tsx, /src/styles.css[22m
+[2m10:24:38 a.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/Dashboard.tsx, /src/styles.css[22m
+[2m10:25:18 a.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/Dashboard.tsx, /src/styles.css[22m
+[2m10:29:39 a.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/styles.css[22m
