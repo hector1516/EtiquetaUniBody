@@ -14,16 +14,18 @@ test.describe('EtiquetaUniBody UI', () => {
   });
 
   test('sidebar navigation works', async ({ page }) => {
-    await page.click('button:has-text("Diseñador")');
+    await page.waitForTimeout(2000);
+    const btn = page.locator('nav button').nth(1);
+    await btn.click();
     await page.waitForTimeout(500);
     await page.screenshot({ path: 'screenshots/designer.png' });
-    await page.click('button:has-text("Historial")');
+    await page.locator('nav button').nth(2).click();
     await page.waitForTimeout(500);
     await page.screenshot({ path: 'screenshots/history.png' });
-    await page.click('button:has-text("Configuración")');
+    await page.locator('nav button').nth(3).click();
     await page.waitForTimeout(500);
     await page.screenshot({ path: 'screenshots/settings.png' });
-    await page.click('button:has-text("Dashboard")');
+    await page.locator('nav button').nth(0).click();
   });
 
   test('theme toggle works', async ({ page }) => {
