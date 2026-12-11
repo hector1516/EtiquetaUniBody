@@ -341,10 +341,38 @@ def plc_test():
     ok = p.test_connection()
     return {"connected": p.connected and ok, "ip": p.ip}
 
-@router.get("/plc/status")
-def plc_status():
+@router.post("/plc/simulate-trigger")
+def simulate_trigger():
+    """Simula un disparo del PLC para probar la animación y el flujo completo."""
+    global _recent_events
     p = _plc()
-    return {"connected": p.connected, "ip": p.ip, "simulate": p.simulate}
+    from ..database import local_db
+    from ..models import PlcTag
+    s = local_db.Session()
+    try:
+        tags = s.query(PlcTag).all()
+        tag_list = [{"id": t.id, "name": t.name, "tag_name": t.tag_name,
+                     "data_type": t.data_type, "app_variable": t.app_variable,
+                     "is_trigger": t.is_trigger} for t in tags]
+    finally:
+        s.close()
+    # Si no hay tags configurados, usar valores por defecto para la prueba
+    if not tag_list:
+        tag_list = [
+            {"id": 1, "name": "Serial", "tag_name": "Serial_Number", "data_type": "STRING",
+             "app_variable": "SERIAL", "is_trigger": True},
+            {"id": 2, "name": "Lote", "tag_name": "Batch_ID", "data_type": "STRING",
+             "app_variable": "BATCH", "is_trigger": False},
+        ]
+        # Simular valores en el PLC
+        p.write_tag("Serial_Number", "TEST-001")
+        p.write_tag("Batch_ID", "LOTE-001")
+    trigger_tags = [t for t in tag_list if t["is_trigger"]]
+    if not trigger_tags:
+        trigger_tags = [tag_list[0]] if tag_list else []
+    if trigger_tags:
+        _handle_trigger(trigger_tags[0], tag_list, p)
+    return {"ok": True, "message": "Disparo simulado"}
 
 @router.get("/plc/read")
 def plc_read():

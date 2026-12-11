@@ -46,6 +46,9 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
           </div>
           <div className="text-xs text-[var(--text-muted)] mt-1 truncate">{plcStatus?.ip || cfg.plc_ip}</div>
           <button className="btn ghost mt-2 text-xs" onClick={testPlc}>Probar</button>
+          <button className="btn ghost mt-2 text-xs" onClick={async () => {
+            try { await api.post('/plc/simulate-trigger'); } catch (e: any) { alert('Error: ' + (e?.message || e)); }
+          }}>Simular disparo</button>
         </SpotlightCard>
         <SpotlightCard className="card p-3" spotlightColor="rgba(59, 130, 246, 0.15)">
           <div className="text-xs text-[var(--text-muted)] uppercase tracking-wide">Impresora</div>
