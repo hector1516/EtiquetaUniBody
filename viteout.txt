@@ -19,3 +19,4 @@
 [2m2:50:44 p.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/LabelEditor.tsx, /src/styles.css[22m
 [2m2:50:48 p.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/LabelEditor.tsx, /src/styles.css[22m
 [2m2:51:04 p.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/LabelEditor.tsx, /src/styles.css[22m
+[2m3:17:06 p.m.[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/PrintCelebration.tsx, /src/styles.css[22m
