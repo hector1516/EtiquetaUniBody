@@ -297,10 +297,14 @@ pycomm3 devuelve el `STRING` completo del PLC.
 Configuración equivalente en la app:
 
 - **Modo de trigger:** `valor` (no booleano).
-- **Valores que disparan:** `10,20`.
-- **Etiquetas por disparo:** `2` — una por cada valor, o `2` por valor según
-  cómo se configure la máquina. El sistema actual imprime **una por valor**,
-  así que lo correcto es `1` etiqueta por disparo y dos disparos por ciclo.
+- **Valor que dispara:** `10` — solo uno, igual que el sistema actual pero
+  sin el valor 20.
+- **Etiquetas por disparo:** `2`.
+
+> **Decisión de diseño:** el PLC no necesita programar dos valores. Basta con
+> un trigger en `10` y la app imprime las etiquetas configuradas seguidas.
+> Es equivalente al comportamiento de Excel (que imprimía en 10 y en 20) pero
+> con una sola condición que mantener.
 
 > **Mejora obligatoria:** el trigger nuevo debe ser **por flanco** (valor
 > nuevo ≠ valor anterior), no por recálculo. Eso elimina las etiquetas

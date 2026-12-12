@@ -65,10 +65,7 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
           <div className="flex gap-1 mt-2">
             <button className="btn ghost text-xs flex-1" onClick={async () => {
               try { await api.post('/plc/simulate-trigger?value=10'); } catch (e: any) { alert('Error: ' + (e?.message || e)); }
-            }}>Simular 10</button>
-            <button className="btn ghost text-xs flex-1" onClick={async () => {
-              try { await api.post('/plc/simulate-trigger?value=20'); } catch (e: any) { alert('Error: ' + (e?.message || e)); }
-            }}>Simular 20</button>
+            }}>Simular disparo</button>
           </div>
         </SpotlightCard>
         <SpotlightCard className="card p-3" spotlightColor="rgba(59, 130, 246, 0.15)">

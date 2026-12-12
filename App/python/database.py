@@ -49,6 +49,11 @@ class DatabaseManager:
             pass
         s = self.Session()
         try:
+            # Migración: el trigger ahora dispara con un solo valor y se
+            # configuran las etiquetas por disparo.
+            tv = s.query(Configuration).filter_by(config_key="trigger_values").first()
+            if tv and (tv.config_value or "").replace(" ", "") == "10,20":
+                tv.config_value = "10"
             for k, v in DEFAULT_CONFIGS:
                 if not s.query(Configuration).filter_by(config_key=k).first():
                     s.add(Configuration(config_key=k, config_value=v))

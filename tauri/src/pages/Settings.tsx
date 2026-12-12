@@ -69,12 +69,12 @@ export default function Settings() {
                 <label className="text-xs text-[var(--text-muted)]">Modo</label>
                 <select className="input text-sm" value={cfg.trigger_mode ?? 'value'} onChange={e => setCfg({ ...cfg, trigger_mode: e.target.value })}>
                   <option value="boolean">Booleano (flanco de subida)</option>
-                  <option value="value">Por valor (10, 20, ...)</option>
+                  <option value="value">Por valor (el PLC manda un número)</option>
                 </select>
               </div>
               <div>
-                <label className="text-xs text-[var(--text-muted)]">Valores que disparan (separados por coma)</label>
-                <input className="input text-sm" value={cfg.trigger_values ?? '10,20'} onChange={e => setCfg({ ...cfg, trigger_values: e.target.value })} placeholder="10,20" />
+                <label className="text-xs text-[var(--text-muted)]">Valor que dispara</label>
+                <input className="input text-sm" value={cfg.trigger_values ?? '10'} onChange={e => setCfg({ ...cfg, trigger_values: e.target.value })} placeholder="10" />
               </div>
               <div>
                 <label className="text-xs text-[var(--text-muted)]">Etiquetas por disparo</label>
@@ -82,7 +82,7 @@ export default function Settings() {
               </div>
             </div>
             <button className="btn ok text-sm" onClick={() => saveCfg(['trigger_mode', 'trigger_values', 'labels_per_trigger'])}>Guardar trigger</button>
-            <p className="text-xs text-[var(--text-muted)]">En modo "por valor", cada valor (10, 20) dispara una impresión. Puedes crear plantillas con nombre "trigger_10" y "trigger_20" para usar etiquetas diferentes por valor.</p>
+            <p className="text-xs text-[var(--text-muted)]">El PLC solo manda un valor de trigger (10). En cada disparo se imprimen las etiquetas configuradas, una tras otra. Dispara por flanco: no repite la impresión mientras el valor no cambie.</p>
           </div>
         </div>
 
