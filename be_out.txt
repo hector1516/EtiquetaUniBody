@@ -1,0 +1,13 @@
+[sync-loop] (sqlite3.OperationalError) no such column: local_audit.variables_json
+[SQL: SELECT local_audit.id AS local_audit_id, local_audit.timestamp AS local_audit_timestamp, local_audit.serial_num AS local_audit_serial_num, local_audit.batch_id AS local_audit_batch_id, local_audit.zpl_payload AS local_audit_zpl_payload, local_audit.status AS local_audit_status, local_audit.variables_json AS local_audit_variables_json, local_audit.synced AS local_audit_synced, local_audit.remote_id AS local_audit_remote_id 
+FROM local_audit 
+WHERE local_audit.synced = 0]
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+[audit-table] (pyodbc.OperationalError) ('08001', '[08001] [Microsoft][ODBC Driver 17 for SQL Server]Named Pipes Provider: Could not open a connection to SQL Server [53].  (53) (SQLDriverConnect); [08001] [Microsoft][ODBC Driver 17 for SQL Server]Login timeout expired (0); [08001] [Microsoft][ODBC Driver 17 for SQL Server]A network-related or instance-specific error has occurred while establishing a connection to SQL Server. Server is not found or not accessible. Check if instance name is correct and if SQL Server is configured to allow remote connections. For more information see SQL Server Books Online. (53)')
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+[sync-loop] (sqlite3.OperationalError) no such column: local_audit.variables_json
+[SQL: SELECT local_audit.id AS local_audit_id, local_audit.timestamp AS local_audit_timestamp, local_audit.serial_num AS local_audit_serial_num, local_audit.batch_id AS local_audit_batch_id, local_audit.zpl_payload AS local_audit_zpl_payload, local_audit.status AS local_audit_status, local_audit.variables_json AS local_audit_variables_json, local_audit.synced AS local_audit_synced, local_audit.remote_id AS local_audit_remote_id 
+FROM local_audit 
+WHERE local_audit.synced = 0]
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+INFO:     127.0.0.1:62121 - "GET /audit?limit=5 HTTP/1.1" 500 Internal Server Error

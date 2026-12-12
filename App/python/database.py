@@ -33,6 +33,20 @@ class DatabaseManager:
     def create_tables(self):
         from .models import Base, DEFAULT_CONFIGS, Configuration
         Base.metadata.create_all(self.engine)
+        # Migraciones suaves para esquemas existentes
+        try:
+            with self.engine.connect() as c:
+                if self.url.startswith("sqlite"):
+                    res = c.execute(text("PRAGMA table_info(local_audit)"))
+                    cols = [r[1] for r in res]
+                    if "variables_json" not in cols:
+                        c.execute(text("ALTER TABLE local_audit ADD COLUMN variables_json TEXT"))
+                        c.commit()
+                else:
+                    c.execute(text("IF COL_LENGTH('Espumado_Etiquetas_Emitidas','Variables_JSON') IS NULL ALTER TABLE Espumado_Etiquetas_Emitidas ADD Variables_JSON NVARCHAR(MAX)"))
+                    c.commit()
+        except Exception:
+            pass
         s = self.Session()
         try:
             for k, v in DEFAULT_CONFIGS:

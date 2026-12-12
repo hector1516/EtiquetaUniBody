@@ -18,6 +18,9 @@ DEFAULT_CONFIGS = [
     ("sql_user", ""),
     ("sql_password", ""),
     ("trigger_tag", "Espumado_TriggerPrint"),
+    ("trigger_mode", "value"),       # "boolean" o "value"
+    ("trigger_values", "10,20"),     # valores que disparan impresión (separados por coma)
+    ("labels_per_trigger", "2"),     # cuántas etiquetas imprimir por disparo
     ("label_width_mm", "100"),
     ("label_height_mm", "60"),
 ]

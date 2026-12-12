@@ -3,6 +3,17 @@
 > Instrucciones para agentes que trabajen en este proyecto. Añade aquí las reglas
 > específicas del proyecto; la sección de skills se mantiene desde el catálogo global.
 
+---
+
+## Credenciales
+
+### GitHub
+```
+Token: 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
+# ECCSA web apps - sin vigencia
+```
+Usado para commits, releases y push a los repositorios de GitHub.
+
 <!-- SKILLS-CATALOG:START -->
 ## Skills disponibles
 
