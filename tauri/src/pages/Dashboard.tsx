@@ -2,12 +2,19 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import SpotlightCard from '../components/SpotlightCard';
 import ShinyText from '../components/ShinyText';
+import { check } from '@tauri-apps/plugin-updater';
+import { relaunch } from '@tauri-apps/plugin-process';
+import { getVersion } from '@tauri-apps/api/app';
 
 export default function Dashboard({ events: externalEvents }: { events?: any[] }) {
   const [events, setEvents] = useState<any[]>(externalEvents ?? []);
   const [plcStatus, setPlcStatus] = useState<any>(null);
   const [printerStatus, setPrinterStatus] = useState<any>(null);
   const [cfg, setCfg] = useState<any>({});
+  const [appVersion, setAppVersion] = useState('');
+  const [updateStatus, setUpdateStatus] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [installedAt, setInstalledAt] = useState('');
 
   useEffect(() => {
     if (externalEvents) setEvents(externalEvents);
@@ -20,6 +27,15 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
       try { setPrinterStatus(await api.get('/printer/status')); } catch {}
     };
     load();
+    getVersion().then(v => setAppVersion(v)).catch(() => setAppVersion('1.0.0'));
+    // Fecha de instalación/actualización
+    const stored = localStorage.getItem('installedAt');
+    if (stored) setInstalledAt(stored);
+    else {
+      const now = new Date().toLocaleString('es-MX');
+      localStorage.setItem('installedAt', now);
+      setInstalledAt(now);
+    }
     const id = setInterval(async () => {
       try { setPlcStatus(await api.get('/plc/status')); } catch {}
     }, 2000);
@@ -61,6 +77,53 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
           <div className="mt-1 font-medium text-sm truncate">{cfg.sql_server}</div>
           <div className="text-xs text-[var(--text-muted)] mt-1 truncate">{cfg.sql_database}</div>
         </SpotlightCard>
+      </div>
+
+      {/* Card de actualización con animación constante */}
+      <div className="card p-3 shrink-0 relative overflow-hidden" style={{ borderColor: 'var(--accent)' }}>
+        <div className="absolute inset-0 opacity-10 animate-pulse" style={{ background: 'linear-gradient(90deg, var(--accent), transparent, var(--accent))' }} />
+        <div className="relative flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 rounded-full flex items-center justify-center animate-spin-slow" style={{ background: 'var(--accent)', boxShadow: '0 0 20px var(--accent)' }}>
+              <span className="text-white text-lg">↻</span>
+            </div>
+            <div>
+              <div className="text-xs text-[var(--text-muted)] uppercase tracking-wide">Actualización</div>
+              <div className="font-medium text-sm">Versión {appVersion || '1.0.0'}</div>
+              <div className="text-xs text-[var(--text-muted)]">Instalada: {installedAt || '—'}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button className="btn ok text-xs" disabled={checking} onClick={async () => {
+              setChecking(true);
+              setUpdateStatus('Buscando actualizaciones…');
+              try {
+                const update = await check();
+                if (update) {
+                  setUpdateStatus(`Nueva versión ${update.version}. Descargando…`);
+                  await update.downloadAndInstall();
+                  setUpdateStatus('Instalada. Reiniciando…');
+                  // Actualizar fecha de instalación
+                  const now = new Date().toLocaleString('es-MX');
+                  localStorage.setItem('installedAt', now);
+                  setInstalledAt(now);
+                  await relaunch();
+                } else {
+                  setUpdateStatus('Ya tienes la última versión.');
+                }
+              } catch (e: any) {
+                setUpdateStatus('Error: ' + (e?.message || e));
+              } finally {
+                setChecking(false);
+              }
+            }}>{checking ? 'Buscando…' : 'Buscar actualizaciones'}</button>
+            {updateStatus && <span className="text-xs text-[var(--text-muted)] max-w-[200px] truncate">{updateStatus}</span>}
+          </div>
+        </div>
+        <style>{`
+          @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+          .animate-spin-slow { animation: spin-slow 3s linear infinite; }
+        `}</style>
       </div>
 
       <div className="card p-3 flex-1 min-h-0 overflow-hidden">
