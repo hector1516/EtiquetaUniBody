@@ -129,10 +129,10 @@ def _plc():
 def _remote_db():
     from ..database import get_remote_db
     return get_remote_db(
-        server=_cfg_get("sql_server", "192.168.1.200"),
-        database=_cfg_get("sql_database", "Insight"),
-        user=_cfg_get("sql_user", ""),
-        password=_cfg_get("sql_password", ""),
+        server=_cfg_get("sql_server", "10.96.16.114"),
+        database=_cfg_get("sql_database", "hussmann_Insight"),
+        user=_cfg_get("sql_user", "HInsightUser"),
+        password=_cfg_get("sql_password", "PatcONS3St3Nts1d"),
     )
 
 def _ensure_audit_table():

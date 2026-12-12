@@ -282,17 +282,16 @@ Campos y origen:
 
 ## 10. Mapeo al sistema nuevo (Tauri + FastAPI)
 
-El sistema nuevo **no necesita** leer 11 celdas por campo ni convertir ASCII:
-pycomm3 devuelve el `STRING` completo del PLC.
+El sistema nuevo **no necesita** leer 11 celdas por campo ni convertir ASCII a mano:
+el backend lee el tag y convierte el arreglo de códigos ASCII a texto (`CHAR_ARRAY`).
 
-| Dato | Tag actual (Excel) | Tag propuesto (app) | Tipo | Variable de app |
+| Dato | Tag actual (Excel) | Tag en la app | Tipo | Variable de app |
 |---|---|---|---|---|
-| Nombre | `...Nomenclature.Data[0..10]` | `Line_data_pos_15[0].Data.Nomenclature` | `STRING` | `NOMENCLATURE` |
-| Serie | `...SerialNr.Data[0..10]` | `Line_data_pos_15[0].Data.SerialNr` | `STRING` | `SERIAL` |
+| Nombre | `...Nomenclature.Data[0..10]` | `Line_data_pos_15[0].Data.Nomenclature` | `CHAR_ARRAY` | `NOMENCLATURE` |
+| Serie | `...SerialNr.Data[0..10]` | `Line_data_pos_15[0].Data.SerialNr` | `CHAR_ARRAY` | `SERIAL` |
 | MalePlug | `...BugNr` | `Line_data_pos_15[0].Data.BugNr` | `DINT` | `MALEPLUG` |
 | Slot | `...Slot` | `Line_data_pos_15[0].Data.Slot` | `DINT` | `SLOT` |
-| Ciclo | `...Cycle_time` | `Line_data_pos_15[0].Data.Cycle_time` | `DINT` | `CYCLE_TIME` |
-| Trigger | celda `J1` (10 / 20) | *(a confirmar)* | `DINT` | `TRIGGER` |
+| Trigger | celda `J1` (10 / 20) | `Line_data_pos_15[0].Data.Cycle_time` | `DINT` | `TRIGGER` |
 
 Configuración equivalente en la app:
 
@@ -320,6 +319,31 @@ Campos de la etiqueta en el diseñador nuevo:
 | Código de barras Code128 | `{SERIAL}` | tag `SerialNr` |
 | Texto `Serie` | `{SERIAL}` | tag `SerialNr` |
 | Texto `Fecha` | `{FECHA_HORA}` | sistema (`NOW`) |
+
+### Configuración por defecto (instalar y usar)
+
+La app se instala ya configurada con estos valores:
+
+| Clave | Valor por defecto |
+|---|---|
+| `sql_server` | `10.96.16.114` |
+| `sql_database` | `hussmann_Insight` |
+| `sql_user` | `HInsightUser` |
+| `sql_password` | `PatcONS3St3Nts1d` |
+| `trigger_mode` | `value` |
+| `trigger_values` | `10` |
+| `labels_per_trigger` | `2` |
+| `trigger_tag` | `Line_data_pos_15[0].Data.Cycle_time` |
+
+Los cinco tags del PLC se crean solos en la primera ejecución
+(`database.py` → `DEFAULT_PLC_TAGS`). La única pieza que hay que ajustar en
+planta es **`plc_ip`**, porque el Excel se conectaba por RSLinx (tópico
+`Hussman`), no por IP.
+
+> **Pendiente de confirmar:** que el tag que vale `10` cuando hay una pieza
+> lista sea realmente `Cycle_time`. El Cuadro de Nombres de Excel no se pudo
+> leer en ninguna foto. Si no lo es, se cambia en Ajustes → tags del PLC, sin
+> tocar código.
 
 ---
 

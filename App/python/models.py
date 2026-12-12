@@ -13,16 +13,30 @@ DEFAULT_CONFIGS = [
     ("printer_ip", "192.168.1.50"),
     ("printer_port", "9100"),
     ("printer_dpi", "203"),
-    ("sql_server", "192.168.1.200"),
-    ("sql_database", "Insight"),
-    ("sql_user", ""),
-    ("sql_password", ""),
-    ("trigger_tag", "Espumado_TriggerPrint"),
+    ("sql_server", "10.96.16.114"),
+    ("sql_database", "hussmann_Insight"),
+    ("sql_user", "HInsightUser"),
+    ("sql_password", "PatcONS3St3Nts1d"),
+    ("trigger_tag", "Line_data_pos_15[0].Data.Cycle_time"),
     ("trigger_mode", "value"),       # "boolean" o "value"
     ("trigger_values", "10"),        # valores que disparan impresión (separados por coma)
     ("labels_per_trigger", "2"),     # cuántas etiquetas imprimir por disparo
     ("label_width_mm", "100"),
     ("label_height_mm", "60"),
+]
+
+# Tags del PLC Allen-Bradley tomados del sistema anterior (Excel IFS_Zebra_Printer_V3.0).
+# Estructura raíz en el PLC: Line_data_pos_15[0].Data
+# En el Excel el nombre y el serial se leían carácter por carácter (Data[0..10] como
+# códigos ASCII) porque el PLC los guarda en un arreglo de SINT. Aquí se leen como
+# CHAR_ARRAY y la app los convierte a texto.
+DEFAULT_PLC_TAGS = [
+    # (name, tag_name, data_type, app_variable, is_trigger)
+    ("Nombre", "Line_data_pos_15[0].Data.Nomenclature", "CHAR_ARRAY", "NOMENCLATURE", False),
+    ("Serie", "Line_data_pos_15[0].Data.SerialNr", "CHAR_ARRAY", "SERIAL", False),
+    ("MalePlug", "Line_data_pos_15[0].Data.BugNr", "DINT", "MALEPLUG", False),
+    ("Slot", "Line_data_pos_15[0].Data.Slot", "DINT", "SLOT", False),
+    ("Trigger", "Line_data_pos_15[0].Data.Cycle_time", "DINT", "TRIGGER", True),
 ]
 
 class Configuration(Base):

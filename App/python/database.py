@@ -31,7 +31,8 @@ class DatabaseManager:
         self.Session = sessionmaker(bind=self.engine)
 
     def create_tables(self):
-        from .models import Base, DEFAULT_CONFIGS, Configuration
+        from .models import (Base, DEFAULT_CONFIGS, DEFAULT_PLC_TAGS,
+                             Configuration, PlcTag)
         Base.metadata.create_all(self.engine)
         # Migraciones suaves para esquemas existentes
         try:
@@ -54,9 +55,28 @@ class DatabaseManager:
             tv = s.query(Configuration).filter_by(config_key="trigger_values").first()
             if tv and (tv.config_value or "").replace(" ", "") == "10,20":
                 tv.config_value = "10"
+
+            # Migración: servidor SQL de la planta y tag del trigger
+            for key, old, new in (
+                ("sql_server", "192.168.1.200", "10.96.16.114"),
+                ("sql_database", "Insight", "hussmann_Insight"),
+                ("sql_user", "", "HInsightUser"),
+                ("sql_password", "", "PatcONS3St3Nts1d"),
+                ("trigger_tag", "Espumado_TriggerPrint", "Line_data_pos_15[0].Data.Cycle_time"),
+            ):
+                row = s.query(Configuration).filter_by(config_key=key).first()
+                if row and (row.config_value or "") == old:
+                    row.config_value = new
+
             for k, v in DEFAULT_CONFIGS:
                 if not s.query(Configuration).filter_by(config_key=k).first():
                     s.add(Configuration(config_key=k, config_value=v))
+
+            # Tags del PLC del sistema anterior, listos al instalar
+            if not s.query(PlcTag).first():
+                for name, tag_name, data_type, app_var, is_trig in DEFAULT_PLC_TAGS:
+                    s.add(PlcTag(name=name, tag_name=tag_name, data_type=data_type,
+                                 app_variable=app_var, is_trigger=is_trig))
             s.commit()
         except Exception:
             s.rollback()

@@ -126,7 +126,7 @@ def build_context(plc_vars=None, system_vars=None, custom=None):
         ctx.update(custom)
     # convenience aliases
     now = __import__("datetime").datetime.now()
-    ctx.setdefault("FECHA", now.strftime("%Y-%m-%d"))
+    ctx.setdefault("FECHA", now.strftime("%d/%m/%Y"))
     ctx.setdefault("HORA", now.strftime("%H:%M:%S"))
-    ctx.setdefault("FECHA_HORA", now.strftime("%Y-%m-%d %H:%M:%S"))
+    ctx.setdefault("FECHA_HORA", now.strftime("%d/%m/%Y %H:%M"))
     return ctx

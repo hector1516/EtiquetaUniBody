@@ -13,13 +13,31 @@ async def lifespan(app: FastAPI):
     # seed default label template if none
     from .database import local_db as ldb
     from .models import LabelTemplate
+    # Maqueta equivalente a la etiqueta que imprimía el Excel
+    # (Nombre, MalePlug, Slot, código de barras del serial y fecha/hora).
+    default_canvas = (
+        '{"label":{"width_mm":100,"height_mm":60,"bg_color":"#FFFFFF"},"objects":['
+        '{"id":"o_nom","type":"text","x":24,"y":18,"content":"{NOMENCLATURE}","font_size":26},'
+        '{"id":"o_mp","type":"text","x":470,"y":20,"content":"{MALEPLUG}","font_size":24},'
+        '{"id":"o_slot","type":"text","x":24,"y":58,"content":"SLOT {SLOT}","font_size":16},'
+        '{"id":"o_bc","type":"barcode","x":24,"y":86,"data_source":"{SERIAL}","height":88},'
+        '{"id":"o_fec","type":"text","x":24,"y":236,"content":"{FECHA_HORA}","font_size":14}'
+        ']}'
+    )
     s = ldb.Session()
     try:
         if not s.query(LabelTemplate).first():
-            default_canvas = '{"label":{"width_mm":100,"height_mm":60,"bg_color":"#FFFFFF"},"objects":[{"id":"t1","type":"text","x":40,"y":30,"content":"ETIQUETA UNIBODY","font_size":28},{"id":"t2","type":"text","x":40,"y":70,"content":"Serie: {SERIAL}","font_size":18},{"id":"t3","type":"text","x":40,"y":100,"content":"Lote: {BATCH}","font_size":18},{"id":"bc1","type":"barcode","x":40,"y":140,"data_source":"{SERIAL}","height":80}]}'
-            s.add(LabelTemplate(name="Predeterminada 100x60", width_mm=100, height_mm=60,
+            s.add(LabelTemplate(name="Etiqueta Unibody 100x60", width_mm=100, height_mm=60,
                                 canvas_data=default_canvas, is_default=True))
             s.commit()
+        else:
+            # Actualiza solo la maqueta de fábrica que nadie editó.
+            old = s.query(LabelTemplate).filter_by(name="Predeterminada 100x60").first()
+            if old and "ETIQUETA UNIBODY" in (old.canvas_data or ""):
+                old.name = "Etiqueta Unibody 100x60"
+                old.canvas_data = default_canvas
+                old.is_default = True
+                s.commit()
     except Exception as e:
         print("[seed]", e)
         s.rollback()

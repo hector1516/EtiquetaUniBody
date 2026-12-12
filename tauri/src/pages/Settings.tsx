@@ -135,15 +135,23 @@ export default function Settings() {
             <input className="input text-xs" placeholder="Tag PLC" value={newTag.tag_name} onChange={e => setNewTag({ ...newTag, tag_name: e.target.value })} />
             <select className="input text-xs" value={newTag.data_type} onChange={e => setNewTag({ ...newTag, data_type: e.target.value })}>
               <option>BOOL</option><option>DINT</option><option>REAL</option><option>STRING</option>
+              <option value="CHAR_ARRAY">CHAR_ARRAY (texto ASCII)</option>
             </select>
             <select className="input text-xs" value={newTag.app_variable} onChange={e => setNewTag({ ...newTag, app_variable: e.target.value })}>
-              <option>CUSTOM</option><option>SERIAL</option><option>BATCH</option><option>TRIGGER</option>
+              <option>CUSTOM</option><option>NOMENCLATURE</option><option>SERIAL</option>
+              <option>BATCH</option><option>MALEPLUG</option><option>SLOT</option><option>TRIGGER</option>
             </select>
             <label className="flex items-center gap-1 text-xs text-[var(--text)]">
               <input type="checkbox" checked={newTag.is_trigger} onChange={e => setNewTag({ ...newTag, is_trigger: e.target.checked })} /> Trg
             </label>
           </div>
           <button className="btn ok text-sm shrink-0" onClick={addTag}>Agregar tag</button>
+          <p className="text-xs text-[var(--text-muted)]">
+            Los tags del sistema anterior ya vienen cargados: Nombre, Serie, MalePlug, Slot y Trigger
+            (bajo <span className="font-mono">Line_data_pos_15[0].Data</span>). Solo cambia la IP del PLC.
+            Usa <span className="font-mono">CHAR_ARRAY</span> para los campos que el PLC guarda como
+            arreglo de códigos ASCII.
+          </p>
         </div>
       </div>
 

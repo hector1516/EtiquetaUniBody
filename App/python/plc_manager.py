@@ -9,6 +9,63 @@ except Exception:
     HAS_PYLOGIX = False
 
 
+def _char_array_to_str(value):
+    """Convierte el arreglo de SINT del PLC a texto.
+
+    El PLC guarda Nombre y Serie como arreglo de SINT con códigos ASCII
+    (`Nomenclature.Data[0..10]`), igual que hacía el Excel con
+    `=IF(x=0,"",CHAR(x))`. El 0 es relleno y se descarta.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value.strip()
+    seq = None
+    if isinstance(value, dict):
+        for key in ("Data", "data", "Value", "value"):
+            if key in value:
+                seq = value[key]
+                break
+        if seq is None:
+            # Estructura anidada: baja al primer hijo con valores.
+            for v in value.values():
+                if isinstance(v, (list, tuple)):
+                    seq = v
+                    break
+            if seq is None:
+                for v in value.values():
+                    if isinstance(v, dict):
+                        return _char_array_to_str(v)
+    elif isinstance(value, (list, tuple)):
+        seq = value
+    if seq is None:
+        return str(value).strip()
+    if isinstance(seq, dict):
+        return _char_array_to_str(seq)
+    out = []
+    for item in seq:
+        try:
+            code = int(item)
+        except Exception:
+            out.append(str(item))
+            continue
+        if code <= 0 or code > 255:
+            continue
+        out.append(chr(code))
+    return "".join(out).strip()
+
+
+def coerce_value(value, data_type):
+    dt = (data_type or "DINT").upper()
+    if dt == "CHAR_ARRAY":
+        return _char_array_to_str(value)
+    if dt == "STRING":
+        return "" if value is None else str(value).strip()
+    if dt == "BOOL":
+        return bool(value)
+    return value
+
+
 class PLCManager:
     def __init__(self, ip="192.168.1.10", slot=1, simulate=False):
         self.ip = ip
@@ -133,12 +190,14 @@ class PLCManager:
                 # still read custom tags? skip for trigger mapping; but keep in separate
                 pass
             tag_name = g("tag_name")
-            val = self.read_tag(tag_name) if tag_name else None
+            data_type = g("data_type", "DINT")
+            raw = self.read_tag(tag_name) if tag_name else None
+            val = coerce_value(raw, data_type) if tag_name else None
             entry = {
                 "id": g("id"),
                 "name": g("name"),
                 "tag_name": tag_name,
-                "data_type": g("data_type", "DINT"),
+                "data_type": data_type,
                 "app_variable": app_var,
                 "is_trigger": bool(g("is_trigger", False)),
                 "value": val,
