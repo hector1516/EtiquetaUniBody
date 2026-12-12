@@ -7,12 +7,9 @@
 
 ## Credenciales
 
-### GitHub
-```
-Token: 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
-# ECCSA web apps - sin vigencia
-```
-Usado para commits, releases y push a los repositorios de GitHub.
+Las credenciales viven en `AGENTS.local.md` (ignorado por git). Ver ese archivo
+para GitHub, SQL Server, Cloudflare/R2, Arcane, SSH, OpenWa y BulkTank.
+No subas `AGENTS.local.md` al repositorio.
 
 <!-- SKILLS-CATALOG:START -->
 ## Skills disponibles

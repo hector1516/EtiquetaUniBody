@@ -1,0 +1,60 @@
+# Changelog
+
+Todas las versiones notables de EtiquetaUniBody. Formato basado en
+[Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
+semántico.
+
+## [1.0.0] — 2026-12-12
+
+Primera versión para planta. Sustituye el libro `IFS_Zebra_Printer_V3.0.xlsm`
+(Excel + RSLinx DDE + macros VBA) por una aplicación de escritorio.
+
+### Añadido
+
+- **Configuración preinstalada**: los cinco tags del PLC del sistema anterior
+  (`Nombre`, `Serie`, `MalePlug`, `Slot`, `Trigger` bajo
+  `Line_data_pos_15[0].Data`) se crean solos en la primera ejecución.
+- **SQL Server de planta por defecto**: `10.96.16.114` / `hussmann_Insight` /
+  `HInsightUser`, con migración automática desde los valores anteriores.
+- **Tipo de tag `CHAR_ARRAY`**: convierte a texto el arreglo de códigos ASCII
+  que el PLC guarda en `Nomenclature` y `SerialNr`, equivalente a la fórmula
+  `=IF(x=0,"",CHAR(x))` del Excel. Acepta arreglo plano, `{"Data": [...]}` y
+  estructuras anidadas.
+- **Plantilla de etiqueta por defecto** «Etiqueta Unibody 100x60» con la
+  maqueta real: nombre, male plug, slot, código de barras Code128 del serial y
+  fecha/hora.
+- **Etiquetas por disparo**: campo configurable; un único valor de trigger
+  (`10`) imprime N etiquetas seguidas. Ya no hace falta programar el valor `20`.
+- **Disparo por flanco**: se evalúa el paso a un valor configurado viniendo de
+  fuera del conjunto. Elimina las etiquetas duplicadas que producía
+  `Worksheet_Calculate` en el Excel.
+- **Simulación de disparo** desde el panel, para probar sin PLC conectado.
+- **Monitor en vivo** de valores de tags del PLC.
+- Exportación e importación de la configuración completa.
+- Soporte de las resoluciones 203 y 300 dpi de la Zebra ZT231.
+- Rotación de objetos en el diseñador, con traducción a ZPL.
+- Tabla de auditoría con columna `Variables_JSON`, para cualquier número de
+  tags sin cambiar el esquema.
+
+### Cambiado
+
+- `FECHA_HORA` ahora se imprime como `dd/mm/aaaa hh:mm`.
+- Interfaz con tipografía del sistema, acento azul, modo claro y oscuro,
+  barra lateral plegable y sin barras de desplazamiento.
+- Detección de disparo por consulta cada 0.5 s sobre el tag configurado.
+
+### Corregido
+
+- `api.py` tenía el módulo duplicado: la copia antigua sobrescribía la nueva y
+  anulaba el bucle de impresión de varias etiquetas.
+- Rutas `GET /config/export` y `GET /system/accent-color` habían perdido su
+  decorador y devolvían 404.
+- La selección de objetos en el diseñador se perdía al agregar uno nuevo.
+
+### Conocido
+
+- La sintaxis exacta de los tags debe validarse contra el PLC físico: si
+  `...Nomenclature` no resuelve, usar el miembro `...Nomenclature.Data` en la
+  tabla de tags de Ajustes.
+- `plc_ip` y `printer_ip` quedan como marcador hasta capturar las IP reales de
+  planta.
