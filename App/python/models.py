@@ -36,6 +36,8 @@ DEFAULT_PLC_TAGS = [
     ("Serie", "Line_data_pos_15[0].Data.SerialNr", "CHAR_ARRAY", "SERIAL", False),
     ("MalePlug", "Line_data_pos_15[0].Data.BugNr", "DINT", "MALEPLUG", False),
     ("Slot", "Line_data_pos_15[0].Data.Slot", "DINT", "SLOT", False),
+    # Confirmado por el usuario (foto IMG_1736): Cycle_time es el tag que el
+    # Excel leía en J1 y que pasa por 10 y 20 en cada ciclo para imprimir.
     ("Trigger", "Line_data_pos_15[0].Data.Cycle_time", "DINT", "TRIGGER", True),
 ]
 

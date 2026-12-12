@@ -436,8 +436,11 @@ def _poll_loop():
                 prev_str = str(prev).strip() if prev is not None else None
                 fired = False
                 if trigger_mode == "value":
-                    # Disparar cuando el valor cambia a uno de los valores configurados
-                    if val_str in trigger_values and val_str != prev_str:
+                    # Flanco de entrada al conjunto de valores: dispara cuando el
+                    # valor pasa a uno configurado viniendo de fuera del conjunto.
+                    # Con un solo valor (10) equivale a "cambió a 10". Si algún
+                    # día se configuran 10 y 20, el salto 10 -> 20 no reimprime.
+                    if val_str in trigger_values and prev_str not in trigger_values:
                         fired = True
                 else:
                     # Modo booleano: flanco de subida

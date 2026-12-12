@@ -212,9 +212,13 @@ Interpretación:
   El valor 10/20 solo indica que el ciclo va en la mitad o al final.
 
 > La celda `J1` no debe tener fórmula propia: si la tuviera, su valor
-> cambiaría con el recálculo y el disparo nunca sería estable. Se asume que
-> la alimenta un tag del PLC *(a confirmar cuál; el candidato por cercanía
-> en pantalla es `Cycle_time`)*.
+> cambiaría con el recálculo y el disparo nunca sería estable.
+>
+> **Tag confirmado por el usuario (IMG_1736):** `J1` lee
+> `Line_data_pos_15[0].Data.Cycle_time` por RSLinx. Es el tag que pasa por
+> `10` y `20` en cada ciclo. La referencia de celda no se lee en la foto,
+> pero el tag de la barra de fórmulas sí, y el usuario lo confirma como el
+> que dispara la impresión.
 
 ---
 
@@ -340,10 +344,8 @@ Los cinco tags del PLC se crean solos en la primera ejecución
 planta es **`plc_ip`**, porque el Excel se conectaba por RSLinx (tópico
 `Hussman`), no por IP.
 
-> **Pendiente de confirmar:** que el tag que vale `10` cuando hay una pieza
-> lista sea realmente `Cycle_time`. El Cuadro de Nombres de Excel no se pudo
-> leer en ninguna foto. Si no lo es, se cambia en Ajustes → tags del PLC, sin
-> tocar código.
+> **Confirmado:** el tag del trigger es `Line_data_pos_15[0].Data.Cycle_time`
+> (foto IMG_1736). No hay que cambiarlo en planta: ya viene configurado.
 
 ---
 
