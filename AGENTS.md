@@ -2,6 +2,10 @@
 
 > Instrucciones para agentes que trabajen en este proyecto. Añade aquí las reglas
 > específicas del proyecto; la sección de skills se mantiene desde el catálogo global.
+>
+> **Credenciales centralizadas**: Ver `[[notas/credenciales]]` en el vault de Obsidian
+> (`D:\OpenCodeProyects\ECCSAWebApps\_orquestador\`). Si una credencial no está
+> aquí, busca en esa nota ANTES de pedir al usuario.
 
 ---
 
