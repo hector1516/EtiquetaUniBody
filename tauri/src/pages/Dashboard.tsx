@@ -1,10 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { api } from '../api';
 import SpotlightCard from '../components/SpotlightCard';
 import ShinyText from '../components/ShinyText';
 import { check } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { getVersion } from '@tauri-apps/api/app';
+
+const IDLE_MS = 5 * 60 * 1000;       // 5 minutos de inactividad
+const COUNTDOWN_S = 10;               // aviso final antes de instalar
+const DISMISS_MS = 60 * 60 * 1000;    // posponer 1 hora
+const BUSY_GRACE_MS = 90 * 1000;      // tras un disparo, no actualizar 90 s
 
 export default function Dashboard({ events: externalEvents }: { events?: any[] }) {
   const [events, setEvents] = useState<any[]>(externalEvents ?? []);
@@ -16,8 +21,74 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
   const [checking, setChecking] = useState(false);
   const [installedAt, setInstalledAt] = useState('');
 
+  // --- Actualización segura (sin pérdida de datos) ---
+  const [pendingUpdate, setPendingUpdate] = useState<any>(null);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [dismissedUntil, setDismissedUntil] = useState<number>(0);
+
+  const lastActivityRef = useRef<number>(Date.now());
+  const busyUntilRef = useRef<number>(0);
+  const countdownRef = useRef<number | null>(null);
+  const countdownTimerRef = useRef<any>(null);
+  const checkingUpdateRef = useRef(false);
+  const pendingUpdateRef = useRef<any>(null);
+
+  useEffect(() => { pendingUpdateRef.current = pendingUpdate; }, [pendingUpdate]);
+
+  const installUpdate = useCallback(async (update: any) => {
+    setChecking(true);
+    setUpdateStatus('Descargando actualización…');
+    try {
+      await update.downloadAndInstall();
+      const now = new Date().toLocaleString('es-MX');
+      localStorage.setItem('installedAt', now);
+      setInstalledAt(now);
+      setUpdateStatus('Instalada. Reiniciando…');
+      await relaunch();
+    } catch (e: any) {
+      setUpdateStatus('Error: ' + (e?.message || e));
+    } finally {
+      setChecking(false);
+      setPendingUpdate(null);
+      pendingUpdateRef.current = null;
+      setCountdown(null);
+      countdownRef.current = null;
+    }
+  }, []);
+
+  const checkForUpdate = useCallback(async (auto: boolean) => {
+    if (checkingUpdateRef.current) return;
+    checkingUpdateRef.current = true;
+    setChecking(true);
+    if (!auto) setUpdateStatus('Buscando actualizaciones…');
+    try {
+      const update = await check();
+      if (update) {
+        setPendingUpdate(update);
+        pendingUpdateRef.current = update;
+        setUpdateStatus(`Nueva versión ${update.version} disponible.`);
+      } else {
+        setPendingUpdate(null);
+        pendingUpdateRef.current = null;
+        if (!auto) setUpdateStatus('Ya tienes la última versión.');
+      }
+    } catch (e: any) {
+      if (!auto) setUpdateStatus('Error: ' + (e?.message || e));
+    } finally {
+      setChecking(false);
+      checkingUpdateRef.current = false;
+    }
+  }, []);
+
   useEffect(() => {
     if (externalEvents) setEvents(externalEvents);
+  }, [externalEvents]);
+
+  // marcar ocupado cuando llegan eventos nuevos (impresión en curso)
+  useEffect(() => {
+    if (externalEvents && externalEvents.length > 0) {
+      busyUntilRef.current = Date.now() + BUSY_GRACE_MS;
+    }
   }, [externalEvents]);
 
   useEffect(() => {
@@ -28,7 +99,6 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
     };
     load();
     getVersion().then(v => setAppVersion(v)).catch(() => setAppVersion('1.0.0'));
-    // Fecha de instalación/actualización
     const stored = localStorage.getItem('installedAt');
     if (stored) setInstalledAt(stored);
     else {
@@ -42,6 +112,52 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
     return () => clearInterval(id);
   }, []);
 
+  // seguimiento de actividad del usuario
+  useEffect(() => {
+    const handler = () => { lastActivityRef.current = Date.now(); };
+    const evs = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'];
+    evs.forEach(ev => window.addEventListener(ev, handler, { passive: true }));
+    return () => evs.forEach(ev => window.removeEventListener(ev, handler));
+  }, []);
+
+  // comprobación automática al arrancar (una sola vez)
+  useEffect(() => {
+    const t = setTimeout(() => { checkForUpdate(true); }, 8000);
+    return () => clearTimeout(t);
+  }, [checkForUpdate]);
+
+  // puerta de inactividad: instala solo tras 5 min sin uso y sin impresión
+  useEffect(() => {
+    const id = setInterval(() => {
+      const upd = pendingUpdateRef.current;
+      if (!upd) return;
+      if (Date.now() < dismissedUntil) return;
+      if (Date.now() < busyUntilRef.current) return;
+      const idle = Date.now() - lastActivityRef.current;
+      if (idle < IDLE_MS) return;
+      if (countdownRef.current !== null) return; // ya contando
+
+      // iniciar cuenta regresiva
+      countdownRef.current = COUNTDOWN_S;
+      setCountdown(COUNTDOWN_S);
+      let remaining = COUNTDOWN_S;
+      countdownTimerRef.current = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          clearInterval(countdownTimerRef.current);
+          countdownTimerRef.current = null;
+          countdownRef.current = null;
+          setCountdown(null);
+          installUpdate(upd);
+        } else {
+          countdownRef.current = remaining;
+          setCountdown(remaining);
+        }
+      }, 1000);
+    }, 5000);
+    return () => clearInterval(id);
+  }, [dismissedUntil, installUpdate]);
+
   const testPrinter = async () => {
     try { await api.post('/printer/test'); alert('Prueba enviada a la impresora'); }
     catch (e: any) { alert('Error: ' + (e?.message || e)); }
@@ -51,8 +167,46 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
     catch (e: any) { alert('Error: ' + (e?.message || e)); }
   };
 
+  const dismissUpdate = () => {
+    setDismissedUntil(Date.now() + DISMISS_MS);
+    setUpdateStatus('Actualización pospuesta 1 hora.');
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current);
+      countdownTimerRef.current = null;
+      countdownRef.current = null;
+      setCountdown(null);
+    }
+  };
+
   return (
     <div className="h-full flex flex-col gap-3 overflow-hidden">
+      {/* Banner de actualización segura */}
+      {pendingUpdate && Date.now() >= dismissedUntil && (
+        <div className="card p-3 shrink-0 relative overflow-hidden" style={{ borderColor: 'var(--accent)' }}>
+          <div className="absolute inset-0 opacity-10 animate-pulse" style={{ background: 'linear-gradient(90deg, var(--accent), transparent, var(--accent))' }} />
+          <div className="relative flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center gap-3">
+              <span className="text-2xl">↻</span>
+              <div>
+                <div className="font-medium text-sm">
+                  Actualización disponible: v{pendingUpdate.version}
+                  {countdown !== null && <span className="ml-2 text-[var(--accent)]">Se instala en {countdown}s…</span>}
+                </div>
+                <div className="text-xs text-[var(--text-muted)]">
+                  Se instalará sola tras 5 min de inactividad (sin impresión). Los datos en curso no se pierden.
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button className="btn ok text-xs" disabled={checking} onClick={() => installUpdate(pendingUpdate)}>
+                {checking ? 'Instalando…' : 'Actualizar ahora'}
+              </button>
+              <button className="btn ghost text-xs" onClick={dismissUpdate}>Posponer 1 h</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
         <SpotlightCard className="card p-3" spotlightColor="rgba(16, 185, 129, 0.15)">
           <div className="text-xs text-[var(--text-muted)] uppercase tracking-wide">PLC</div>
@@ -81,7 +235,7 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
         </SpotlightCard>
       </div>
 
-      {/* Card de actualización con animación constante */}
+      {/* Card de actualización manual */}
       <div className="card p-3 shrink-0 relative overflow-hidden" style={{ borderColor: 'var(--accent)' }}>
         <div className="absolute inset-0 opacity-10 animate-pulse" style={{ background: 'linear-gradient(90deg, var(--accent), transparent, var(--accent))' }} />
         <div className="relative flex items-center justify-between gap-4 flex-wrap">
@@ -93,33 +247,13 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
               <div className="text-xs text-[var(--text-muted)] uppercase tracking-wide">Actualización</div>
               <div className="font-medium text-sm">Versión {appVersion || '1.0.0'}</div>
               <div className="text-xs text-[var(--text-muted)]">Instalada: {installedAt || '—'}</div>
+              {updateStatus && <div className="text-xs text-[var(--text-muted)] mt-1 max-w-[320px] truncate">{updateStatus}</div>}
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button className="btn ok text-xs" disabled={checking} onClick={async () => {
-              setChecking(true);
-              setUpdateStatus('Buscando actualizaciones…');
-              try {
-                const update = await check();
-                if (update) {
-                  setUpdateStatus(`Nueva versión ${update.version}. Descargando…`);
-                  await update.downloadAndInstall();
-                  setUpdateStatus('Instalada. Reiniciando…');
-                  // Actualizar fecha de instalación
-                  const now = new Date().toLocaleString('es-MX');
-                  localStorage.setItem('installedAt', now);
-                  setInstalledAt(now);
-                  await relaunch();
-                } else {
-                  setUpdateStatus('Ya tienes la última versión.');
-                }
-              } catch (e: any) {
-                setUpdateStatus('Error: ' + (e?.message || e));
-              } finally {
-                setChecking(false);
-              }
-            }}>{checking ? 'Buscando…' : 'Buscar actualizaciones'}</button>
-            {updateStatus && <span className="text-xs text-[var(--text-muted)] max-w-[200px] truncate">{updateStatus}</span>}
+            <button className="btn ok text-xs" disabled={checking} onClick={() => checkForUpdate(false)}>
+              {checking ? 'Buscando…' : 'Buscar actualizaciones'}
+            </button>
           </div>
         </div>
         <style>{`

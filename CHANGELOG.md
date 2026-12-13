@@ -4,6 +4,15 @@ Todas las versiones notables de EtiquetaUniBody. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 semántico.
 
+## [1.0.1] — 2026-12-13
+
+### Añadido
+
+- **Actualización segura**: la app solo se actualiza tras 5 minutos de
+  inactividad y sin impresión en curso. Muestra un aviso con cuenta regresiva
+  de 10 s cancelable por actividad, y permite "Actualizar ahora" o "Posponer 1 h".
+  Evita pérdida de datos durante la actualización.
+
 ## [1.0.0] — 2026-12-12
 
 Primera versión para planta. Sustituye el libro `IFS_Zebra_Printer_V3.0.xlsm`
