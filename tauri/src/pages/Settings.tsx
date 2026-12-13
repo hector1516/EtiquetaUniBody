@@ -13,7 +13,17 @@ export default function Settings() {
   const [updateStatus, setUpdateStatus] = useState('');
   const [checking, setChecking] = useState(false);
   const [appVersion, setAppVersion] = useState('');
+  const [printers, setPrinters] = useState<string[]>([]);
+  const [detectingPrinters, setDetectingPrinters] = useState(false);
 
+  const detectPrinters = async () => {
+    setDetectingPrinters(true);
+    try {
+      const r = await api.get('/printer/list');
+      if (r?.printers) setPrinters(r.printers);
+    } catch {}
+    finally { setDetectingPrinters(false); }
+  };
   const load = async () => {
     try { setCfg(await api.get('/config')); } catch {}
     try { setTags(await api.get('/plc/tags')); } catch {}
@@ -89,8 +99,33 @@ export default function Settings() {
         <div className="card p-3 space-y-2 shrink-0">
           <h2 className="font-semibold text-blue-400 text-sm">Impresora Zebra (ZPL)</h2>
           <div className="grid grid-cols-2 gap-2">
-            {field('printer_ip', 'IP de la impresora')}
-            {field('printer_port', 'Puerto', 'number')}
+            <div className="col-span-2">
+              <label className="text-xs text-[var(--text-muted)]">Modo de conexión</label>
+              <select className="input" value={cfg.printer_mode ?? 'network'} onChange={e => setCfg({ ...cfg, printer_mode: e.target.value })}>
+                <option value="network">Red (Ethernet / WiFi)</option>
+                <option value="usb">USB (impresora instalada en Windows)</option>
+              </select>
+            </div>
+            {cfg.printer_mode === 'usb' ? (
+              <div className="col-span-2 space-y-1">
+                <label className="text-xs text-[var(--text-muted)]">Impresora en Windows</label>
+                <div className="flex gap-1">
+                  <select className="input flex-1" value={cfg.printer_name ?? ''} onChange={e => setCfg({ ...cfg, printer_name: e.target.value })}>
+                    <option value="">— seleccionar —</option>
+                    {printers.map(p => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                  <button className="btn ghost text-xs" disabled={detectingPrinters} onClick={detectPrinters}>
+                    {detectingPrinters ? '…' : 'Detectar'}
+                  </button>
+                </div>
+                <input className="input text-xs" placeholder="o escribe el nombre exacto" value={cfg.printer_name ?? ''} onChange={e => setCfg({ ...cfg, printer_name: e.target.value })} />
+              </div>
+            ) : (
+              <>
+                {field('printer_ip', 'IP de la impresora')}
+                {field('printer_port', 'Puerto', 'number')}
+              </>
+            )}
             <div>
               <label className="text-xs text-[var(--text-muted)]">Resolución (DPI)</label>
               <select className="input" value={cfg.printer_dpi ?? '203'} onChange={e => setCfg({ ...cfg, printer_dpi: e.target.value })}>
@@ -99,7 +134,7 @@ export default function Settings() {
               </select>
             </div>
           </div>
-          <button className="btn ok text-sm" onClick={() => saveCfg(['printer_ip', 'printer_port', 'printer_dpi'])}>Guardar impresora</button>
+          <button className="btn ok text-sm" onClick={() => saveCfg(['printer_mode', 'printer_ip', 'printer_port', 'printer_name', 'printer_dpi'])}>Guardar impresora</button>
         </div>
 
         <div className="card p-3 space-y-2 flex-1 min-h-0 overflow-hidden">

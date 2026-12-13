@@ -224,8 +224,12 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
         </SpotlightCard>
         <SpotlightCard className="card p-3" spotlightColor="rgba(59, 130, 246, 0.15)">
           <div className="text-xs text-[var(--text-muted)] uppercase tracking-wide">Impresora</div>
-          <div className="mt-1 font-medium text-sm truncate">{printerStatus?.ip || cfg.printer_ip}</div>
-          <div className="text-xs text-[var(--text-muted)] mt-1">Puerto {printerStatus?.port || cfg.printer_port}</div>
+          <div className="mt-1 font-medium text-sm truncate">
+            {printerStatus?.mode === 'usb' ? (printerStatus?.name || cfg.printer_name || 'USB') : (printerStatus?.ip || cfg.printer_ip)}
+          </div>
+          <div className="text-xs text-[var(--text-muted)] mt-1">
+            {printerStatus?.mode === 'usb' ? 'USB (Windows)' : `Puerto ${printerStatus?.port || cfg.printer_port}`}
+          </div>
           <button className="btn ghost mt-2 text-xs" onClick={testPrinter}>Prueba</button>
         </SpotlightCard>
         <SpotlightCard className="card p-3" spotlightColor="rgba(167, 139, 250, 0.15)">

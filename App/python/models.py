@@ -13,6 +13,8 @@ DEFAULT_CONFIGS = [
     ("printer_ip", "192.168.1.50"),
     ("printer_port", "9100"),
     ("printer_dpi", "203"),
+    ("printer_mode", "network"),   # "network" (Ethernet) o "usb" (impresora Windows)
+    ("printer_name", ""),          # nombre de la impresora en Windows (modo usb)
     ("sql_server", "10.96.16.114"),
     ("sql_database", "hussmann_Insight"),
     ("sql_user", "HInsightUser"),

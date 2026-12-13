@@ -504,13 +504,18 @@ def _handle_trigger(trigger_tag, tag_list, p, trigger_value=None):
     serial = vars_flat.get("SERIAL") or vars_flat.get("Serial_Number") or vars_flat.get("SerialNum")
     batch = vars_flat.get("BATCH") or vars_flat.get("Batch_ID") or vars_flat.get("BatchID")
 
-    from ..zpl_printer import send_zpl
+    from ..zpl_printer import send_zpl, send_zpl_usb
+    mode = _cfg_get("printer_mode", "network")
+    printer_name = _cfg_get("printer_name", "")
     ip = _cfg_get("printer_ip", "192.168.1.50")
     port = int(_cfg_get("printer_port", "9100") or 9100)
 
     for i in range(labels_per_trigger):
         zpl = canvas_to_zpl(canvas_data, ctx, w_mm, h_mm, dpi)
-        res = send_zpl(ip, port, zpl)
+        if mode == "usb":
+            res = send_zpl_usb(printer_name, zpl)
+        else:
+            res = send_zpl(ip, port, zpl)
         status = "OK" if res.get("ok") else f"ERROR: {res.get('error')}"
         rid = _insert_local_audit(serial, batch, zpl, status, variables=vars_flat)
         if rid:
@@ -541,10 +546,23 @@ def get_events():
 # ---------- printer ----------
 @router.get("/printer/status")
 def printer_status():
-    return {"ip": _cfg_get("printer_ip", ""), "port": _cfg_get("printer_port", "9100")}
+    return {"mode": _cfg_get("printer_mode", "network"),
+            "name": _cfg_get("printer_name", ""),
+            "ip": _cfg_get("printer_ip", ""),
+            "port": _cfg_get("printer_port", "9100"),
+            "dpi": _cfg_get("printer_dpi", "203")}
+
+@router.get("/printer/list")
+def printer_list():
+    from ..zpl_printer import list_printers
+    return list_printers()
 
 @router.post("/printer/test")
 def printer_test():
+    mode = _cfg_get("printer_mode", "network")
+    if mode == "usb":
+        from ..zpl_printer import test_printer_usb
+        return test_printer_usb(_cfg_get("printer_name", ""))
     from ..zpl_printer import test_printer
     ip = _cfg_get("printer_ip", "192.168.1.50")
     port = int(_cfg_get("printer_port", "9100") or 9100)
@@ -552,7 +570,10 @@ def printer_test():
 
 @router.post("/printer/print")
 def printer_print(body: PrintIn):
-    from ..zpl_printer import send_zpl
+    from ..zpl_printer import send_zpl, send_zpl_usb
+    mode = _cfg_get("printer_mode", "network")
+    if mode == "usb":
+        return send_zpl_usb(_cfg_get("printer_name", ""), body.zpl)
     ip = _cfg_get("printer_ip", "192.168.1.50")
     port = int(_cfg_get("printer_port", "9100") or 9100)
     return send_zpl(ip, port, body.zpl)
@@ -646,9 +667,15 @@ def print_label(body: PrintLabelIn):
     ctx = build_context(system_vars=body.context or {})
     dpi = int(_cfg_get("printer_dpi", "203") or 203)
     zpl = canvas_to_zpl(canvas or "{}", ctx, w_mm, h_mm, dpi)
-    ip = _cfg_get("printer_ip", "192.168.1.50")
-    port = int(_cfg_get("printer_port", "9100") or 9100)
-    res = send_zpl(ip, port, zpl)
+    mode = _cfg_get("printer_mode", "network")
+    if mode == "usb":
+        from ..zpl_printer import send_zpl_usb
+        res = send_zpl_usb(_cfg_get("printer_name", ""), zpl)
+    else:
+        from ..zpl_printer import send_zpl
+        ip = _cfg_get("printer_ip", "192.168.1.50")
+        port = int(_cfg_get("printer_port", "9100") or 9100)
+        res = send_zpl(ip, port, zpl)
     return {"zpl": zpl, **res}
 
 # ---------- audit / history ----------
@@ -689,9 +716,15 @@ def audit_reprint(body: ReprintIn):
     zpl = rec.get("zpl")
     if not zpl:
         raise HTTPException(400, "sin ZPL")
-    ip = _cfg_get("printer_ip", "192.168.1.50")
-    port = int(_cfg_get("printer_port", "9100") or 9100)
-    res = send_zpl(ip, port, zpl)
+    mode = _cfg_get("printer_mode", "network")
+    if mode == "usb":
+        from ..zpl_printer import send_zpl_usb
+        res = send_zpl_usb(_cfg_get("printer_name", ""), zpl)
+    else:
+        from ..zpl_printer import send_zpl
+        ip = _cfg_get("printer_ip", "192.168.1.50")
+        port = int(_cfg_get("printer_port", "9100") or 9100)
+        res = send_zpl(ip, port, zpl)
     return {"zpl": zpl, **res}
 
 @router.post("/audit/ensure-table")
