@@ -4,6 +4,16 @@ Todas las versiones notables de EtiquetaUniBody. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 semántico.
 
+## [1.0.3] — 2026-12-13
+
+### Añadido
+
+- **Splash screen de carga**: fondo animado (Shape Waves) con checklist de los
+  pasos de arranque (backend, config, tags, PLC, impresora, SQL, versión).
+  Timeout de 20 s, botón Reintentar/Cerrar y "Continuar de todos modos" si
+  solo fallan pasos no críticos. Error boundary para que un fallo del fondo
+  no bloquee la app.
+
 ## [1.0.2] — 2026-12-13
 
 ### Añadido
