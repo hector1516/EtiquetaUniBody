@@ -4,6 +4,15 @@ Todas las versiones notables de EtiquetaUniBody. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 semántico.
 
+## [1.0.2] — 2026-12-13
+
+### Añadido
+
+- **Impresora USB**: además de Ethernet, la app puede imprimir a una
+  impresora Zebra instalada en Windows (modo RAW). Selector de modo en
+  Ajustes + detección automática de impresoras instaladas.
+- El botón "Probar" y la reimpresión de auditoría respetan el modo elegido.
+
 ## [1.0.1] — 2026-12-13
 
 ### Añadido
