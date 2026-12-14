@@ -213,11 +213,29 @@ impl Db {
         }
 
         if !rows_data.is_empty() {
+            // Copia de seguridad antes de tocar nada (por si la migración se corta).
+            let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
+            let backup = backups_dir(&self.dir).join(format!("pre-migracion-{}.db", stamp));
+            let _ = self.core.execute(
+                &format!("VACUUM INTO '{}'", sql_str(&backup.to_string_lossy())),
+                [],
+            );
+
             for chunk in rows_data.chunks(500) {
                 let month = month_of(&chunk[0].1);
                 let conn = self.open_month(&month)?;
                 let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
                 for (_, ts, serial, batch, zpl, status, vars, synced, remote) in chunk {
+                    let exists: i64 = tx
+                        .query_row(
+                            "SELECT COUNT(*) FROM local_audit WHERE timestamp IS ?1 AND serial_num IS ?2 AND status IS ?3",
+                            params![ts, serial, status],
+                            |r| r.get(0),
+                        )
+                        .unwrap_or(0);
+                    if exists > 0 {
+                        continue;
+                    }
                     tx.execute(
                         "INSERT INTO local_audit (timestamp, serial_num, batch_id, zpl_payload, status, variables_json, synced, remote_id)
                          VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
