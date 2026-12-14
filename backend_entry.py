@@ -7,6 +7,17 @@ import subprocess
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+# En modo windowed (PyInstaller console=False) sys.stdout/stderr son None.
+# uvicorn y logging intentan escribir a stdout y fallan. Redirigir a un log.
+if sys.stdout is None or sys.stderr is None:
+    _log_dir = os.path.join(os.getenv("APPDATA", os.path.expanduser("~")), "EtiquetaUniBody")
+    os.makedirs(_log_dir, exist_ok=True)
+    _log = open(os.path.join(_log_dir, "backend_stdout.log"), "a", buffering=1)
+    if sys.stdout is None:
+        sys.stdout = _log
+    if sys.stderr is None:
+        sys.stderr = _log
+
 import uvicorn
 from App.python.main import app
 

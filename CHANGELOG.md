@@ -4,6 +4,17 @@ Todas las versiones notables de EtiquetaUniBody. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 semántico.
 
+## [1.0.4] — 2026-12-14
+
+### Corregido
+
+- El backend empaquetado (PyInstaller, modo windowed) no arrancaba porque
+  `sys.stdout` era `None`. Se redirige a un log antes de iniciar uvicorn.
+- Se añadió `pyodbc` a los hidden imports para que la sincronización con
+  SQL Server funcione en el binario compilado.
+- Defaults de PLC (10.96.32.12, slot 0) e impresora (10.96.18.108, 203 dpi)
+  ya vienen en el binario.
+
 ## [1.0.3] — 2026-12-13
 
 ### Añadido
