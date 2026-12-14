@@ -4,6 +4,14 @@ Todas las versiones notables de EtiquetaUniBody. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 semántico.
 
+## [1.0.6] — 2026-12-14
+
+### Cambiado
+
+- Backend compilado en modo **onedir** (carpeta en lugar de un solo exe).
+  Arranque instantáneo, sin extracción a TEMP. Elimina los problemas de
+  bloqueo de Windows y la espera de 20-30 s.
+
 ## [1.0.5] — 2026-12-14
 
 ### Mejorado

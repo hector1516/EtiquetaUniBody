@@ -36,14 +36,14 @@ struct Backend(Mutex<Option<BackendChild>>);
 
 fn backend_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
     use tauri::path::BaseDirectory;
-    for path_str in &[format!("binaries/{BACKEND_BIN}"), BACKEND_BIN.to_string(), format!("resources/binaries/{BACKEND_BIN}")] {
+    for path_str in &[format!("binaries/{BACKEND_BIN}"), BACKEND_BIN.to_string(), format!("resources/binaries/{BACKEND_BIN}"), "etiqueta-backend/etiqueta-backend.exe".to_string(), format!("resources/etiqueta-backend/{BACKEND_BIN}")] {
         if let Ok(p) = app.path().resolve(path_str, BaseDirectory::Resource) { if p.exists() { return Some(p); } }
     }
     if let Ok(exe) = std::env::current_exe() {
         let mut dir = exe.parent().map(|p| p.to_path_buf());
         for _ in 0..6 {
             if let Some(d) = dir.clone() {
-                for cand in [d.join(BACKEND_BIN), d.join(format!("binaries/{BACKEND_BIN}")), d.join(format!("resources/{BACKEND_BIN}")), d.join(format!("resources/binaries/{BACKEND_BIN}"))] {
+                for cand in [d.join(BACKEND_BIN), d.join(format!("binaries/{BACKEND_BIN}")), d.join(format!("resources/{BACKEND_BIN}")), d.join(format!("resources/binaries/{BACKEND_BIN}")), d.join("etiqueta-backend").join(BACKEND_BIN), d.join(format!("resources/etiqueta-backend/{BACKEND_BIN}"))] {
                     if cand.exists() { return Some(cand); }
                 }
                 dir = d.parent().map(|p| p.to_path_buf());
