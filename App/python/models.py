@@ -10,11 +10,11 @@ DEFAULT_CONFIGS = [
     ("plc_ip", "192.168.1.10"),
     ("plc_rack", "0"),
     ("plc_slot", "1"),
-    ("printer_ip", "192.168.1.50"),
+    ("printer_ip", "10.96.18.108"),
     ("printer_port", "9100"),
     ("printer_dpi", "203"),
     ("printer_mode", "network"),   # "network" (Ethernet) o "usb" (impresora Windows)
-    ("printer_name", ""),          # nombre de la impresora en Windows (modo usb)
+    ("printer_name", "ZDesigner ZT421-203dpi ZPL"),  # nombre en Windows (modo usb)
     ("sql_server", "10.96.16.114"),
     ("sql_database", "hussmann_Insight"),
     ("sql_user", "HInsightUser"),

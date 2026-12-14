@@ -507,7 +507,7 @@ def _handle_trigger(trigger_tag, tag_list, p, trigger_value=None):
     from ..zpl_printer import send_zpl, send_zpl_usb
     mode = _cfg_get("printer_mode", "network")
     printer_name = _cfg_get("printer_name", "")
-    ip = _cfg_get("printer_ip", "192.168.1.50")
+    ip = _cfg_get("printer_ip", "10.96.18.108")
     port = int(_cfg_get("printer_port", "9100") or 9100)
 
     for i in range(labels_per_trigger):
@@ -564,7 +564,7 @@ def printer_test():
         from ..zpl_printer import test_printer_usb
         return test_printer_usb(_cfg_get("printer_name", ""))
     from ..zpl_printer import test_printer
-    ip = _cfg_get("printer_ip", "192.168.1.50")
+    ip = _cfg_get("printer_ip", "10.96.18.108")
     port = int(_cfg_get("printer_port", "9100") or 9100)
     return test_printer(ip, port)
 
@@ -574,7 +574,7 @@ def printer_print(body: PrintIn):
     mode = _cfg_get("printer_mode", "network")
     if mode == "usb":
         return send_zpl_usb(_cfg_get("printer_name", ""), body.zpl)
-    ip = _cfg_get("printer_ip", "192.168.1.50")
+    ip = _cfg_get("printer_ip", "10.96.18.108")
     port = int(_cfg_get("printer_port", "9100") or 9100)
     return send_zpl(ip, port, body.zpl)
 
@@ -673,7 +673,7 @@ def print_label(body: PrintLabelIn):
         res = send_zpl_usb(_cfg_get("printer_name", ""), zpl)
     else:
         from ..zpl_printer import send_zpl
-        ip = _cfg_get("printer_ip", "192.168.1.50")
+        ip = _cfg_get("printer_ip", "10.96.18.108")
         port = int(_cfg_get("printer_port", "9100") or 9100)
         res = send_zpl(ip, port, zpl)
     return {"zpl": zpl, **res}
@@ -722,7 +722,7 @@ def audit_reprint(body: ReprintIn):
         res = send_zpl_usb(_cfg_get("printer_name", ""), zpl)
     else:
         from ..zpl_printer import send_zpl
-        ip = _cfg_get("printer_ip", "192.168.1.50")
+        ip = _cfg_get("printer_ip", "10.96.18.108")
         port = int(_cfg_get("printer_port", "9100") or 9100)
         res = send_zpl(ip, port, zpl)
     return {"zpl": zpl, **res}
