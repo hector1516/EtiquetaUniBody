@@ -67,7 +67,7 @@ export default function App() {
 
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     timeoutRef.current = setTimeout(() => {
-      setLoadError('El backend no arrancó a tiempo (90 s). Revisa el log en %APPDATA%\\EtiquetaUniBody\\logs.');
+      setLoadError('El backend no arrancó a tiempo (90 s). Revisa el log en %APPDATA%\\EtiquetaUniBody\\app.log y backend_stdout.log.');
     }, 90000);
 
     try {

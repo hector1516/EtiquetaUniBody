@@ -4,6 +4,14 @@ Todas las versiones notables de EtiquetaUniBody. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 semántico.
 
+## [1.0.7] — 2026-12-14
+
+### Corregido
+
+- Mensaje de error del splash: la ruta del log ahora apunta a
+  `%APPDATA%\EtiquetaUniBody\app.log` (antes decía una carpeta `logs`
+  inexistente).
+
 ## [1.0.6] — 2026-12-14
 
 ### Cambiado
