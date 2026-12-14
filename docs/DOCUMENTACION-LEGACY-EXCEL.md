@@ -338,6 +338,11 @@ La app se instala ya configurada con estos valores:
 | `trigger_values` | `10` |
 | `labels_per_trigger` | `2` |
 | `trigger_tag` | `Line_data_pos_15[0].Data.Cycle_time` |
+| `printer_mode` | `network` (Ethernet) |
+| `printer_ip` | `10.96.18.108` |
+| `printer_port` | `9100` |
+| `printer_dpi` | `203` |
+| `printer_name` | `ZDesigner ZT421-203dpi ZPL` (modo USB) |
 
 Los cinco tags del PLC se crean solos en la primera ejecución
 (`database.py` → `DEFAULT_PLC_TAGS`). La única pieza que hay que ajustar en
