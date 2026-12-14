@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "EtiquetaUniBody",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "identifier": "com.eccsa.etiquetaunibody",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -22,10 +22,16 @@
     "security": { "csp": null }
   },
   "bundle": {
+    "windows": {
+      "nsis": {
+        "installerHooks": "nsis/preinstall.nsh"
+      }
+    },
     "active": true,
     "targets": "all",
     "createUpdaterArtifacts": true,
-    "resources": ["../../dist/etiqueta-backend"],
+    "externalBin": ["binaries/etiqueta-backend"],
+    "resources": ["resources/vc_redist.x64.exe"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

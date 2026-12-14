@@ -4,6 +4,22 @@ Todas las versiones notables de EtiquetaUniBody. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 semántico.
 
+## [1.0.8] — 2026-12-14
+
+### Añadido
+
+- **Verificación de VC++ Redistributable en el instalador**: si falta
+  `msvcp140.dll`, el instalador muestra un mensaje y abre la página de
+  descarga de Microsoft antes de instalar.
+
+## [1.0.8] — 2026-12-14
+
+### Añadido
+
+- **Verificación de VC++ Redistributable en el instalador**: si falta
+  `msvcp140.dll`, el instalador muestra un mensaje y abre la página de
+  descarga de Microsoft antes de instalar.
+
 ## [1.0.7] — 2026-12-14
 
 ### Corregido
