@@ -7,9 +7,9 @@ Base = declarative_base()
 
 # Configuración clave-valor local (SQLite)
 DEFAULT_CONFIGS = [
-    ("plc_ip", "192.168.1.10"),
+    ("plc_ip", "10.96.32.12"),
     ("plc_rack", "0"),
-    ("plc_slot", "1"),
+    ("plc_slot", "0"),
     ("printer_ip", "10.96.18.108"),
     ("printer_port", "9100"),
     ("printer_dpi", "203"),

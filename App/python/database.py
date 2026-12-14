@@ -58,11 +58,13 @@ class DatabaseManager:
 
             # Migración: servidor SQL de la planta y tag del trigger
             for key, old, new in (
+                ("plc_ip", "192.168.1.10", "10.96.32.12"),
+                ("plc_slot", "1", "0"),
                 ("sql_server", "192.168.1.200", "10.96.16.114"),
-                ("printer_ip", "192.168.1.50", "10.96.18.108"),
                 ("sql_database", "Insight", "hussmann_Insight"),
                 ("sql_user", "", "HInsightUser"),
                 ("sql_password", "", "PatcONS3St3Nts1d"),
+                ("printer_ip", "192.168.1.50", "10.96.18.108"),
                 ("trigger_tag", "Espumado_TriggerPrint", "Line_data_pos_15[0].Data.Cycle_time"),
             ):
                 row = s.query(Configuration).filter_by(config_key=key).first()

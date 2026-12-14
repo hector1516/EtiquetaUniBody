@@ -120,8 +120,8 @@ def _plc():
     global _plc_instance
     if _plc_instance is None:
         from ..plc_manager import PLCManager
-        ip = _cfg_get("plc_ip", "192.168.1.10")
-        slot = int(_cfg_get("plc_slot", "1") or 1)
+        ip = _cfg_get("plc_ip", "10.96.32.12")
+        slot = int(_cfg_get("plc_slot", "0") or 0)
         _plc_instance = PLCManager(ip=ip, slot=slot, simulate=True)
         _plc_instance.connect()
     return _plc_instance
@@ -338,7 +338,7 @@ def delete_tag(tag_id: int):
 def plc_test():
     p = _plc()
     # apply config
-    p.update_config(_cfg_get("plc_ip", "192.168.1.10"), int(_cfg_get("plc_slot", "1") or 1), False)
+    p.update_config(_cfg_get("plc_ip", "10.96.32.12"), int(_cfg_get("plc_slot", "0") or 0), False)
     # if simulate forced? keep as is
     ok = p.test_connection()
     return {"connected": p.connected and ok, "ip": p.ip}

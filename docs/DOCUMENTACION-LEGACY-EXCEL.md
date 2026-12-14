@@ -337,6 +337,8 @@ La app se instala ya configurada con estos valores:
 | `trigger_mode` | `value` |
 | `trigger_values` | `10` |
 | `labels_per_trigger` | `2` |
+| `plc_ip` | `10.96.32.12` |
+| `plc_slot` | `0` |
 | `trigger_tag` | `Line_data_pos_15[0].Data.Cycle_time` |
 | `printer_mode` | `network` (Ethernet) |
 | `printer_ip` | `10.96.18.108` |
