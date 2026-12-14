@@ -20,6 +20,7 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
   const [updateStatus, setUpdateStatus] = useState('');
   const [checking, setChecking] = useState(false);
   const [installedAt, setInstalledAt] = useState('');
+  const [syncStatus, setSyncStatus] = useState<any>(null);
 
   // --- Actualización segura (sin pérdida de datos) ---
   const [pendingUpdate, setPendingUpdate] = useState<any>(null);
@@ -126,6 +127,16 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
     return () => clearTimeout(t);
   }, [checkForUpdate]);
 
+  // estado de sincronización con SQL Server
+  useEffect(() => {
+    const loadSync = async () => {
+      try { setSyncStatus(await api.get('/audit/sync-status')); } catch {}
+    };
+    loadSync();
+    const id = setInterval(loadSync, 30000);
+    return () => clearInterval(id);
+  }, []);
+
   // puerta de inactividad: instala solo tras 5 min sin uso y sin impresión
   useEffect(() => {
     const id = setInterval(() => {
@@ -207,6 +218,32 @@ export default function Dashboard({ events: externalEvents }: { events?: any[] }
         </div>
       )}
 
+      {syncStatus && syncStatus.configured && (syncStatus.pending > 0 || syncStatus.last?.error) && (
+        <div className="card p-3 shrink-0 flex items-center justify-between gap-3 flex-wrap" style={{ borderColor: syncStatus.last?.error ? '#f87171' : 'var(--border)' }}>
+          <div className="text-sm">
+            {syncStatus.pending > 0
+              ? `${syncStatus.pending} etiqueta(s) pendientes de sincronizar con SQL Server.`
+              : 'No se pudo sincronizar con SQL Server.'}
+            {syncStatus.last?.error && (
+              <div className="text-xs text-red-400 mt-1">{String(syncStatus.last.error)}</div>
+            )}
+          </div>
+          <button
+            className="btn ghost text-xs"
+            onClick={async () => {
+              try {
+                const r = await api.post('/audit/sync');
+                setSyncStatus(await api.get('/audit/sync-status'));
+                if (!r.ok && r.error) alert('No se pudo sincronizar: ' + r.error);
+              } catch (e: any) {
+                alert('Error: ' + (e?.message || e));
+              }
+            }}
+          >
+            Sincronizar ahora
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
         <SpotlightCard className="card p-3" spotlightColor="rgba(16, 185, 129, 0.15)">
           <div className="text-xs text-[var(--text-muted)] uppercase tracking-wide">PLC</div>

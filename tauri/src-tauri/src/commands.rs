@@ -425,7 +425,32 @@ pub async fn audit_sync(state: State<'_, Arc<AppState>>, _params: Option<Value>)
     })
     .await
     .map_err(|e| e.to_string())?;
+    *state.last_sync.lock().unwrap() = json!({
+        "ok": result.get("ok").cloned().unwrap_or(Value::Bool(false)),
+        "sent": result.get("sent").cloned().unwrap_or(json!(0)),
+        "error": result.get("error").cloned().unwrap_or(Value::Null),
+        "at": chrono::Local::now().to_rfc3339(),
+    });
     Ok(result)
+}
+
+/// Estado de sincronización para la UI: pendientes reales + último intento.
+#[tauri::command]
+pub fn audit_sync_status(state: State<'_, Arc<AppState>>, _params: Option<Value>) -> Result<Value, String> {
+    let pending = {
+        let db = state.db.lock().unwrap();
+        db.pending_count()
+    };
+    let last = state.last_sync.lock().unwrap().clone();
+    let configured = {
+        let db = state.db.lock().unwrap();
+        !db.cfg_get("sql_server", "").trim().is_empty()
+    };
+    Ok(json!({
+        "pending": pending,
+        "configured": configured,
+        "last": last,
+    }))
 }
 
 #[tauri::command]
@@ -518,12 +543,17 @@ pub fn data_dir_open(state: State<'_, Arc<AppState>>, _params: Option<Value>) ->
 
 #[tauri::command]
 pub fn data_export(state: State<'_, Arc<AppState>>, params: Option<Value>) -> Result<Value, String> {
-    let path = sget(&val(&params), "path");
+    let p = val(&params);
+    let path = sget(&p, "path");
     if path.trim().is_empty() {
         return Err("Ruta de destino vacía".to_string());
     }
+    let from = sget(&p, "from");
+    let to = sget(&p, "to");
+    let from = if from.trim().is_empty() { None } else { Some(from) };
+    let to = if to.trim().is_empty() { None } else { Some(to) };
     let db = state.db.lock().unwrap();
-    db.export_bundle(std::path::Path::new(&path))
+    db.export_bundle(std::path::Path::new(&path), from.as_deref(), to.as_deref())
 }
 
 #[tauri::command]

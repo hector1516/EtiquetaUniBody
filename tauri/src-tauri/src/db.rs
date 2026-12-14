@@ -19,6 +19,11 @@ use std::path::{Path, PathBuf};
 pub const CORE_SCHEMA_VERSION: i64 = 1;
 pub const AUDIT_SCHEMA_VERSION: i64 = 1;
 
+/// Respaldos que se conservan en `backups\` (los más recientes).
+pub const MAX_BACKUPS: usize = 10;
+/// Tamaño máximo de `app.log` antes de rotar.
+pub const LOG_MAX_BYTES: u64 = 5 * 1024 * 1024;
+
 // ---------------- rutas ----------------
 
 pub fn data_dir() -> PathBuf {
@@ -102,7 +107,45 @@ impl Db {
         db.seed()?;
         db.migrate_audit_from_core()?;
         db.ensure_month(&current_month())?;
+        db.maintenance();
         Ok(db)
+    }
+
+    /// Limpieza al arrancar: backups viejos, restos de export/import y logs.
+    fn maintenance(&self) {
+        // Conservar solo los respaldos más recientes.
+        if let Ok(entries) = fs::read_dir(backups_dir(&self.dir)) {
+            let mut files: Vec<(std::time::SystemTime, PathBuf)> = entries
+                .flatten()
+                .filter(|e| e.path().is_file())
+                .filter_map(|e| {
+                    e.metadata()
+                        .ok()
+                        .and_then(|m| m.modified().ok())
+                        .map(|t| (t, e.path()))
+                })
+                .collect();
+            files.sort_by(|a, b| b.0.cmp(&a.0));
+            for (_, path) in files.into_iter().skip(MAX_BACKUPS) {
+                let _ = fs::remove_file(path);
+            }
+        }
+
+        // Restos de exportaciones/importaciones interrumpidas.
+        if let Ok(entries) = fs::read_dir(self.dir.join("tmp")) {
+            for entry in entries.flatten() {
+                let stale = entry
+                    .metadata()
+                    .ok()
+                    .and_then(|m| m.modified().ok())
+                    .and_then(|t| t.elapsed().ok())
+                    .map(|d| d.as_secs() > 86_400)
+                    .unwrap_or(false);
+                if stale {
+                    let _ = fs::remove_dir_all(entry.path());
+                }
+            }
+        }
     }
 
     fn seed(&mut self) -> Result<(), String> {
@@ -619,7 +662,7 @@ impl Db {
 
     // ---------- respaldo ZIP ----------
 
-    pub fn export_bundle(&self, target: &Path) -> Result<Value, String> {
+    pub fn export_bundle(&self, target: &Path, from: Option<&str>, to: Option<&str>) -> Result<Value, String> {
         let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
         let tmp = self.dir.join("tmp").join(format!("export-{}", stamp));
         let _ = fs::remove_dir_all(&tmp);
@@ -633,6 +676,16 @@ impl Db {
 
         let mut months = Vec::new();
         for m in self.list_months() {
+            if let Some(f) = from {
+                if m.as_str() < f {
+                    continue;
+                }
+            }
+            if let Some(t) = to {
+                if m.as_str() > t {
+                    continue;
+                }
+            }
             let conn = self.open_month(&m)?;
             let dest = tmp.join("db").join("audit").join(format!("{}.db", m));
             conn.execute(&format!("VACUUM INTO '{}'", sql_str(&dest.to_string_lossy())), [])
@@ -716,7 +769,7 @@ impl Db {
 
         // Backup obligatorio antes de tocar nada.
         let backup_path = backups_dir(&self.dir).join(format!("pre-import-{}.zip", stamp));
-        self.export_bundle(&backup_path)?;
+        self.export_bundle(&backup_path, None, None)?;
 
         // Configuración: reemplazar.
         let imported_core = tmp.join("db").join("core.db");
@@ -1012,7 +1065,7 @@ mod tests {
         assert_eq!(db.list_months().len(), 1);
 
         let zip = dir.join("bundle.zip");
-        let export = db.export_bundle(&zip).unwrap();
+        let export = db.export_bundle(&zip, None, None).unwrap();
         assert!(zip.exists());
         assert_eq!(export["months"].as_i64().unwrap(), 1);
 

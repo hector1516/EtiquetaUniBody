@@ -2,7 +2,7 @@
 
 use crate::db::Db;
 use rust_ethernet_ip::EipClient;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
@@ -13,6 +13,7 @@ pub struct AppState {
     pub last_trigger: Mutex<HashMap<i64, String>>,
     pub plc: tokio::sync::Mutex<Option<EipClient>>,
     pub monitor_running: AtomicBool,
+    pub last_sync: Mutex<Value>,
 }
 
 impl AppState {
@@ -23,6 +24,12 @@ impl AppState {
             last_trigger: Mutex::new(HashMap::new()),
             plc: tokio::sync::Mutex::new(None),
             monitor_running: AtomicBool::new(false),
+            last_sync: Mutex::new(json!({
+                "ok": null,
+                "sent": 0,
+                "error": null,
+                "at": null,
+            })),
         }
     }
 }

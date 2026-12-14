@@ -1,35 +1,46 @@
 # EtiquetaUniBody
 
-Espumado Insight - Generador e Impresor de Etiquetas.
+Espumado Insight — generador e impresor de etiquetas (Zebra ZT421).
 
-Stack: Tauri v2 (React + Vite + TS + Tailwind) + Python sidecar (FastAPI) + pylogix (Allen-Bradley) + ZPL (Zebra) + SQL Server (pyodbc).
+Stack: Tauri v2 (React + Vite + TypeScript + Tailwind) + núcleo Rust embebido
+(configuración, PLC Allen-Bradley por EtherNet/IP, generación ZPL, impresión
+TCP/USB, auditoría SQLite por mes, sincronización SQL Server por ODBC).
 
 ## Estructura
-- `App/python` - backend FastAPI (pylogix, pyodbc, ZPL)
-- `tauri` - frontend + Tauri shell
-- `backend_entry.py` - launcher PyInstaller
+
+- `tauri/` — frontend + shell Tauri (Rust).
+- `tauri/src-tauri/src/` — núcleo Rust: `db.rs`, `plc.rs`, `zpl.rs`,
+  `printer.rs`, `remote.rs`, `commands.rs`, `state.rs`, `main.rs`.
+- `tools/diagnostico-planta.ps1` — script de diagnóstico para la PC de planta.
 
 ## Desarrollo
-Backend:
-```
-pip install -r requirements.txt
-python backend_entry.py
-```
-Frontend:
+
+Frontend + app:
 ```
 cd tauri
 npm install
 npm run tauri dev
 ```
 
-## Build sidecar
+Pruebas del núcleo:
 ```
-pyinstaller backend_entry.py --name etiqueta-backend --onefile --noconsole
+cd tauri/src-tauri
+cargo test
 ```
-Copiar el exe a `tauri/src-tauri/binaries/etiqueta-backend-x86_64-pc-windows-msvc.exe`.
 
-## Build app
+## Build
+
 ```
 cd tauri
 npm run tauri build
 ```
+
+El instalador incluye `vc_redist.x64.exe` y lo instala en silencio si falta
+`msvcp140.dll`. No requiere Python, internet ni frameworks adicionales.
+
+## Datos
+
+Todo se guarda en `%APPDATA%\EtiquetaUniBody` (o en `data\` junto al
+ejecutable en modo portable): base núcleo + `audit\YYYY-MM.db` por mes +
+`backups\`. Configuración → "Datos y respaldo" exporta/importa un ZIP con
+todo.

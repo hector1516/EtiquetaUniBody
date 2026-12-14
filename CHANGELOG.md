@@ -4,6 +4,26 @@ Todas las versiones notables de EtiquetaUniBody. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 semántico.
 
+## [1.1.1] — 2026-12-14
+
+### Añadido
+
+- **Aviso de sincronización**: banner en el Dashboard cuando hay etiquetas
+  pendientes de SQL Server o la última sincronización falló, con botón
+  "Sincronizar ahora".
+- **Exportación por rango de meses**: la tarjeta "Datos y respaldo" permite
+  elegir mes inicial y final para exportar solo esos meses.
+- **Mantenimiento automático**: al arrancar se conservan solo los 10 respaldos
+  más recientes, se borran restos de exportaciones interrumpidas y se rota
+  `app.log` si supera 5 MB.
+
+### Limpieza
+
+- Eliminado el backend Python, `backend_entry.py`, specs de PyInstaller,
+  `requirements.txt`, `App/python`, `check-backend.cjs` y el workflow que
+  construía el sidecar. CI ahora compila frontend + tests de Rust.
+- README actualizado al stack Rust.
+
 ## [1.1.0] — 2026-12-14
 
 ### Cambiado

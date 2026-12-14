@@ -18,6 +18,7 @@ export default function Settings() {
   const [detectingPrinters, setDetectingPrinters] = useState(false);
   const [dataInfo, setDataInfo] = useState<any>(null);
   const [busyData, setBusyData] = useState(false);
+  const [exportRange, setExportRange] = useState({ from: '', to: '' });
 
   const detectPrinters = async () => {
     setDetectingPrinters(true);
@@ -36,6 +37,10 @@ export default function Settings() {
   useEffect(() => { load(); getVersion().then(setAppVersion).catch(() => setAppVersion('1.0.0')); }, []);
 
   const exportAll = async () => {
+    if (exportRange.from && exportRange.to && exportRange.from > exportRange.to) {
+      alert('El mes inicial es posterior al mes final.');
+      return;
+    }
     const stamp = new Date().toISOString().slice(0, 10);
     const path = await saveDialog({
       title: 'Guardar respaldo completo',
@@ -45,7 +50,11 @@ export default function Settings() {
     if (!path) return;
     setBusyData(true);
     try {
-      const r = await api.post('/data/export', { path });
+      const r = await api.post('/data/export', {
+        path,
+        from: exportRange.from,
+        to: exportRange.to,
+      });
       const mb = (Number(r.size) / 1024 / 1024).toFixed(2);
       alert(`Respaldo creado.\n${mb} MB · ${r.months} mes(es) de auditoría · ${r.pending} pendientes de sincronizar.\n\n${r.path}`);
     } catch (e: any) {
@@ -300,6 +309,34 @@ export default function Settings() {
           </p>
           <div className="text-[11px] font-mono text-[var(--text-muted)] truncate" title={dataInfo?.path ?? ''}>
             {dataInfo?.path ?? 'Cargando…'}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs text-[var(--text-muted)]">Auditoría desde</label>
+              <select
+                className="input text-xs py-1"
+                value={exportRange.from}
+                onChange={e => setExportRange(r => ({ ...r, from: e.target.value }))}
+              >
+                <option value="">Todo</option>
+                {[...((dataInfo?.months as string[]) ?? [])].reverse().map((m: string) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-[var(--text-muted)]">hasta</label>
+              <select
+                className="input text-xs py-1"
+                value={exportRange.to}
+                onChange={e => setExportRange(r => ({ ...r, to: e.target.value }))}
+              >
+                <option value="">Todo</option>
+                {[...((dataInfo?.months as string[]) ?? [])].reverse().map((m: string) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
           </div>
           <div className="flex gap-2 flex-wrap">
             <button className="btn ok text-sm" disabled={busyData} onClick={exportAll}>Exportar todo (ZIP)</button>

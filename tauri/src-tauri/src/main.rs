@@ -20,10 +20,18 @@ fn app_log(msg: &str) {
     use std::io::Write;
     let dir = db::data_dir();
     let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("app.log");
+    if let Ok(meta) = std::fs::metadata(&path) {
+        if meta.len() > db::LOG_MAX_BYTES {
+            let old = dir.join("app.log.1");
+            let _ = std::fs::remove_file(&old);
+            let _ = std::fs::rename(&path, &old);
+        }
+    }
     if let Ok(mut f) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(dir.join("app.log"))
+        .open(&path)
     {
         let _ = writeln!(
             f,
@@ -99,6 +107,7 @@ fn main() {
             commands::audit_ensure_table,
             commands::audit_tables_status,
             commands::audit_sync,
+            commands::audit_sync_status,
             commands::audit_months,
             commands::logs_tail,
             commands::accent_color,
@@ -168,13 +177,22 @@ fn main() {
                         let db = sync_state.db.lock().unwrap();
                         db.pending_count()
                     };
-                    if pending > 0 {
-                        let st = sync_state.clone();
-                        let _ = tauri::async_runtime::spawn_blocking(move || {
-                            let db = st.db.lock().unwrap();
-                            remote::sync_all(&db);
-                        })
-                        .await;
+                    if pending == 0 {
+                        continue;
+                    }
+                    let st = sync_state.clone();
+                    let result = tauri::async_runtime::spawn_blocking(move || {
+                        let db = st.db.lock().unwrap();
+                        remote::sync_all(&db)
+                    })
+                    .await;
+                    if let Ok(v) = result {
+                        *sync_state.last_sync.lock().unwrap() = serde_json::json!({
+                            "ok": v.get("ok").cloned().unwrap_or(Value::Bool(false)),
+                            "sent": v.get("sent").cloned().unwrap_or(serde_json::json!(0)),
+                            "error": v.get("error").cloned().unwrap_or(Value::Null),
+                            "at": chrono::Local::now().to_rfc3339(),
+                        });
                     }
                 }
             });

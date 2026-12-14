@@ -106,6 +106,7 @@ const routes: Route[] = [
   { method: 'GET', pattern: /^\/audit\/tables-status$/, command: 'audit_tables_status' },
   { method: 'POST', pattern: /^\/audit\/ensure-table$/, command: 'audit_ensure_table' },
   { method: 'POST', pattern: /^\/audit\/sync$/, command: 'audit_sync' },
+  { method: 'GET', pattern: /^\/audit\/sync-status$/, command: 'audit_sync_status' },
   {
     method: 'POST',
     pattern: /^\/audit\/reprint$/,
@@ -128,7 +129,7 @@ const routes: Route[] = [
     method: 'POST',
     pattern: /^\/data\/export$/,
     command: 'data_export',
-    params: (_m, _q, body) => ({ path: body?.path ?? '' }),
+    params: (_m, _q, body) => ({ path: body?.path ?? '', from: body?.from ?? '', to: body?.to ?? '' }),
   },
   {
     method: 'POST',
