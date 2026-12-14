@@ -4,6 +4,13 @@ Todas las versiones notables de EtiquetaUniBody. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 semántico.
 
+## [1.0.5] — 2026-12-14
+
+### Mejorado
+
+- Splash screen con panel de logs en vivo del backend y banner semi-translúcido
+  para mejor legibilidad del texto sobre el fondo animado.
+
 ## [1.0.4] — 2026-12-14
 
 ### Corregido

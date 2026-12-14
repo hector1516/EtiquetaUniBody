@@ -67,15 +67,26 @@ export default function App() {
 
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     timeoutRef.current = setTimeout(() => {
-      setLoadError('El backend no arrancó a tiempo (20 s). Revisa el log en %APPDATA%\\EtiquetaUniBody\\logs.');
-    }, 20000);
+      setLoadError('El backend no arrancó a tiempo (90 s). Revisa el log en %APPDATA%\\EtiquetaUniBody\\logs.');
+    }, 90000);
 
     try {
-      // 1. backend (crítico)
-      setStep('backend', { status: 'loading' });
-      const h = await api.get('/health');
-      if (h?.status !== 'ok') throw new Error('Backend no responde');
-      setStep('backend', { status: 'ok', detail: 'ok' });
+      // 1. backend (crítico) — muestra segundos transcurridos
+      setStep('backend', { status: 'loading', detail: 'Iniciando… 0 s' });
+      const backendStart = Date.now();
+      const backendTimer = setInterval(() => {
+        const elapsed = Math.round((Date.now() - backendStart) / 1000);
+        setStep('backend', { status: 'loading', detail: `Iniciando… ${elapsed} s` });
+      }, 1000);
+      try {
+        const h = await api.get('/health');
+        if (h?.status !== 'ok') throw new Error('Backend no responde');
+        clearInterval(backendTimer);
+        setStep('backend', { status: 'ok', detail: 'ok' });
+      } catch (e) {
+        clearInterval(backendTimer);
+        throw e;
+      }
       setHealth(true);
 
       // 2. config (crítico)

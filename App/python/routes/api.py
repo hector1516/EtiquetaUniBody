@@ -764,6 +764,27 @@ def audit_sync():
 def health():
     return {"status": "ok"}
 
+@router.get("/logs")
+def get_logs(tail: int = 20):
+    """Últimas líneas del log del backend, para mostrar en el splash screen."""
+    try:
+        log_path = os.path.join(os.getenv("APPDATA") or os.path.expanduser("~"),
+                                "EtiquetaUniBody", "app.log")
+        if not os.path.exists(log_path):
+            return {"lines": []}
+        # Leer solo el final del archivo para no cargar todo
+        size = os.path.getsize(log_path)
+        with open(log_path, "r", encoding="utf-8", errors="replace") as f:
+            if size > 64 * 1024:
+                f.seek(size - 64 * 1024)
+                f.readline()  # descartar línea parcial
+            lines = f.readlines()
+        tail = max(1, min(int(tail or 20), 100))
+        out = [ln.rstrip("\n\r") for ln in lines[-tail:] if ln.strip()]
+        return {"lines": out}
+    except Exception as e:
+        return {"lines": [f"[log error] {e}"]}
+
 @router.get("/system/accent-color")
 def accent_color():
     # Lee el color de acento de Windows desde el registro
