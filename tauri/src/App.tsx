@@ -1,12 +1,12 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { api } from './api';
 import { listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
-import { getVersion } from '@tauri-apps/api/app';
+
 import SplitText from './components/SplitText';
 import ClickSpark from './components/ClickSpark';
 import PrintCelebration from './components/PrintCelebration';
-import LoadingScreen, { type LoadStep } from './components/LoadingScreen';
+
 import Dashboard from './pages/Dashboard';
 import Settings from './pages/Settings';
 import LabelDesigner from './pages/LabelDesigner';
@@ -28,20 +28,6 @@ export default function App() {
   const [celebration, setCelebration] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [booting, setBooting] = useState(true);
-  const [loadSteps, setLoadSteps] = useState<LoadStep[]>([
-    { key: 'backend', label: 'Backend Python', status: 'pending' },
-    { key: 'config', label: 'Configuración', status: 'pending' },
-    { key: 'tags', label: 'Tags del PLC', status: 'pending' },
-    { key: 'plc', label: 'Estado PLC', status: 'pending' },
-    { key: 'printer', label: 'Impresora', status: 'pending' },
-    { key: 'sql', label: 'SQL Server', status: 'pending' },
-    { key: 'version', label: 'Versión de la app', status: 'pending' },
-  ]);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [hasWarnings, setHasWarnings] = useState(false);
-  const bootstrapRunningRef = useRef(false);
-  const timeoutRef = useRef<any>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -54,78 +40,12 @@ export default function App() {
     localStorage.setItem('theme', theme);
   }, [theme]);
 
-  const setStep = (key: string, patch: Partial<LoadStep>) => {
-    setLoadSteps(prev => prev.map(s => s.key === key ? { ...s, ...patch } : s));
-  };
-
-  const bootstrap = async () => {
-    if (bootstrapRunningRef.current) return;
-    bootstrapRunningRef.current = true;
-    setLoadError(null);
-    setHasWarnings(false);
-    setLoadSteps(prev => prev.map(s => ({ ...s, status: 'pending', detail: undefined })));
-
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => {
-      setLoadError('El backend no arrancó a tiempo (90 s). Revisa el log en %APPDATA%\\EtiquetaUniBody\\app.log y backend_stdout.log.');
-    }, 90000);
-
-    try {
-      // 1. backend (crítico) — muestra segundos transcurridos
-      setStep('backend', { status: 'loading', detail: 'Iniciando… 0 s' });
-      const backendStart = Date.now();
-      const backendTimer = setInterval(() => {
-        const elapsed = Math.round((Date.now() - backendStart) / 1000);
-        setStep('backend', { status: 'loading', detail: `Iniciando… ${elapsed} s` });
-      }, 1000);
-      try {
-        const h = await api.get('/health');
-        if (h?.status !== 'ok') throw new Error('Backend no responde');
-        clearInterval(backendTimer);
-        setStep('backend', { status: 'ok', detail: 'ok' });
-      } catch (e) {
-        clearInterval(backendTimer);
-        throw e;
-      }
-      setHealth(true);
-
-      // 2. config (crítico)
-      setStep('config', { status: 'loading' });
-      const cfg = await api.get('/config');
-      if (!cfg) throw new Error('Sin configuración');
-      setStep('config', { status: 'ok', detail: cfg.sql_server || 'ok' });
-
-      // 3..7 en paralelo (no críticos)
-      const results: { key: string; ok: boolean }[] = [];
-      const tasks = [
-        (async () => { setStep('tags', { status: 'loading' }); try { const r = await api.get('/plc/tags'); setStep('tags', { status: 'ok', detail: `${Array.isArray(r) ? r.length : 0} tags` }); results.push({ key: 'tags', ok: true }); } catch { setStep('tags', { status: 'warn', detail: 'No disponible' }); results.push({ key: 'tags', ok: false }); } })(),
-        (async () => { setStep('plc', { status: 'loading' }); try { const r = await api.get('/plc/status'); setStep('plc', { status: 'ok', detail: r?.connected ? 'Conectado' : 'Desconectado' }); results.push({ key: 'plc', ok: true }); } catch { setStep('plc', { status: 'warn', detail: 'Sin conexión' }); results.push({ key: 'plc', ok: false }); } })(),
-        (async () => { setStep('printer', { status: 'loading' }); try { const r = await api.get('/printer/status'); setStep('printer', { status: 'ok', detail: r?.mode === 'usb' ? (r?.name || 'USB') : (r?.ip || 'red') }); results.push({ key: 'printer', ok: true }); } catch { setStep('printer', { status: 'warn', detail: 'Sin conexión' }); results.push({ key: 'printer', ok: false }); } })(),
-        (async () => { setStep('sql', { status: 'loading' }); try { const r = await api.get('/audit/tables-status'); setStep('sql', { status: r?.exists ? 'ok' : 'warn', detail: r?.exists ? 'Tabla OK' : 'Sin tabla' }); results.push({ key: 'sql', ok: r?.exists }); } catch { setStep('sql', { status: 'warn', detail: 'Sin conexión' }); results.push({ key: 'sql', ok: false }); } })(),
-        (async () => { setStep('version', { status: 'loading' }); try { const v = await getVersion(); setStep('version', { status: 'ok', detail: v }); results.push({ key: 'version', ok: true }); } catch { setStep('version', { status: 'ok', detail: '1.0.2' }); results.push({ key: 'version', ok: true }); } })(),
-      ];
-      await Promise.all(tasks);
-
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      const anyWarn = results.some(r => !r.ok);
-      setHasWarnings(anyWarn);
-      if (!anyWarn) {
-        await new Promise(res => setTimeout(res, 500));
-        setBooting(false);
-      }
-    } catch (e: any) {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      setLoadError(e?.message || 'Error de arranque');
-    } finally {
-      bootstrapRunningRef.current = false;
-    }
-  };
-
   useEffect(() => {
-    bootstrap();
     const id = setInterval(async () => {
       try { await api.get('/health'); setHealth(true); } catch { setHealth(false); }
     }, 3000);
+    // primer check inmediato
+    (async () => { try { await api.get('/health'); setHealth(true); } catch { setHealth(false); } })();
     return () => clearInterval(id);
   }, []);
 
@@ -183,34 +103,6 @@ export default function App() {
     try { await invoke('quit_app'); } catch {}
     setShowQuit(false);
   };
-
-  const retryBootstrap = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    bootstrapRunningRef.current = false;
-    setLoadError(null);
-    bootstrap();
-  };
-
-  const continueAnyway = () => {
-    setBooting(false);
-  };
-
-  const closeApp = async () => {
-    try { await invoke('quit_app'); } catch { window.close(); }
-  };
-
-  if (booting) {
-    return (
-      <LoadingScreen
-        steps={loadSteps}
-        error={loadError}
-        canContinue={hasWarnings}
-        onRetry={retryBootstrap}
-        onContinue={continueAnyway}
-        onClose={closeApp}
-      />
-    );
-  }
 
   return (
     <div className="h-full flex">

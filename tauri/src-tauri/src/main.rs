@@ -36,14 +36,14 @@ struct Backend(Mutex<Option<BackendChild>>);
 
 fn backend_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
     use tauri::path::BaseDirectory;
-    for path_str in &[format!("binaries/{BACKEND_BIN}"), BACKEND_BIN.to_string(), format!("resources/binaries/{BACKEND_BIN}"), "etiqueta-backend/etiqueta-backend.exe".to_string(), format!("resources/etiqueta-backend/{BACKEND_BIN}")] {
+    for path_str in &["etiqueta-backend.exe".to_string(), format!("binaries/etiqueta-backend.exe"), format!("resources/etiqueta-backend.exe"), format!("binaries/{BACKEND_BIN}"), BACKEND_BIN.to_string(), format!("resources/binaries/{BACKEND_BIN}"), "etiqueta-backend/etiqueta-backend.exe".to_string(), format!("resources/etiqueta-backend/{BACKEND_BIN}")] {
         if let Ok(p) = app.path().resolve(path_str, BaseDirectory::Resource) { if p.exists() { return Some(p); } }
     }
     if let Ok(exe) = std::env::current_exe() {
         let mut dir = exe.parent().map(|p| p.to_path_buf());
         for _ in 0..6 {
             if let Some(d) = dir.clone() {
-                for cand in [d.join(BACKEND_BIN), d.join(format!("binaries/{BACKEND_BIN}")), d.join(format!("resources/{BACKEND_BIN}")), d.join(format!("resources/binaries/{BACKEND_BIN}")), d.join("etiqueta-backend").join(BACKEND_BIN), d.join(format!("resources/etiqueta-backend/{BACKEND_BIN}"))] {
+                for cand in [d.join("etiqueta-backend.exe"), d.join(BACKEND_BIN), d.join(format!("binaries/etiqueta-backend.exe")), d.join(format!("binaries/{BACKEND_BIN}")), d.join(format!("resources/etiqueta-backend.exe")), d.join(format!("resources/{BACKEND_BIN}")), d.join(format!("resources/binaries/{BACKEND_BIN}")), d.join("etiqueta-backend").join("etiqueta-backend.exe"), d.join("etiqueta-backend").join(BACKEND_BIN), d.join(format!("resources/etiqueta-backend/{BACKEND_BIN}"))] {
                     if cand.exists() { return Some(cand); }
                 }
                 dir = d.parent().map(|p| p.to_path_buf());
@@ -56,6 +56,29 @@ fn backend_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
         }
     }
     None
+}
+
+fn log_dir() -> std::path::PathBuf {
+    let base = std::env::var("APPDATA").unwrap_or_else(|_| {
+        std::env::var("USERPROFILE").unwrap_or_else(|_| ".".to_string())
+    });
+    std::path::PathBuf::from(base).join("EtiquetaUniBody")
+}
+
+fn app_log(msg: &str) {
+    use std::io::Write;
+    let dir = log_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("app.log");
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+        let _ = writeln!(f, "[{}] {}", chrono_like_now(), msg);
+    }
+}
+
+fn chrono_like_now() -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    format!("{}", secs)
 }
 
 fn kill_backend(state: &State<Backend>) {
@@ -74,10 +97,65 @@ fn quit_app(app: tauri::AppHandle, state: State<Backend>) {
 }
 
 fn main() {
+    std::panic::set_hook(Box::new(|info| {
+        app_log(&format!("PANIC: {}", info));
+    }));
+    // Early backend spawn (before window build) so app.log exists even if webview fails
+    let _ = std::fs::create_dir_all(log_dir());
+    app_log("=== app start ===");
+    app_log(&format!("exe={:?}", std::env::current_exe()));
+    #[cfg(target_os = "windows")] {
+        let _ = Command::new("taskkill").args(["/F", "/IM", BACKEND_BIN]).creation_flags(0x08000000).status();
+        let _ = Command::new("taskkill").args(["/F", "/IM", "etiqueta-backend.exe"]).creation_flags(0x08000000).status();
+    }
+    // resolve path from exe parents (no AppHandle needed)
+    let resolved_path: Option<std::path::PathBuf> = (|| -> Option<std::path::PathBuf> {
+        if let Ok(exe) = std::env::current_exe() {
+            let mut dir = exe.parent().map(|p| p.to_path_buf());
+            for _ in 0..6 {
+                if let Some(d) = dir.clone() {
+                    for cand in ["etiqueta-backend.exe", BACKEND_BIN] {
+                        let p = d.join(cand);
+                        if p.exists() { dir = None; return Some(p); }
+                    }
+                    for sub in ["binaries", "resources"] {
+                        for cand in ["etiqueta-backend.exe", BACKEND_BIN] {
+                            let p = d.join(sub).join(cand);
+                            if p.exists() { dir = None; return Some(p); }
+                        }
+                    }
+                    dir = d.parent().map(|p| p.to_path_buf());
+                }
+            }
+        }
+        None
+    })();
+    let backend_mutex = std::sync::Mutex::new(None::<BackendChild>);
+    match resolved_path {
+        Some(path) => {
+            app_log(&format!("backend_path FOUND: {}", path.display()));
+            let mut cmd = Command::new(&path);
+            #[cfg(target_os = "windows")] cmd.creation_flags(0x08000000);
+            let log_file = std::fs::OpenOptions::new().create(true).append(true).open(log_dir().join("backend_stdout.log"));
+            if let Ok(f) = log_file { cmd.stderr(std::process::Stdio::from(f.try_clone().unwrap_or(f))); }
+            match cmd.spawn() {
+                Ok(child) => {
+                    let pid = child.id();
+                    app_log(&format!("backend spawned pid={}", pid));
+                    #[cfg(target_os = "windows")] let job = { use std::os::windows::io::AsRawHandle; if let Some(job) = job_object::Job::create() { job.assign_process(child.as_raw_handle()); Some(job) } else { None } };
+                    *backend_mutex.lock().unwrap() = Some(BackendChild { child, #[cfg(target_os = "windows")] _job: job });
+                }
+                Err(e) => app_log(&format!("backend spawn FAILED: {e}")),
+            }
+        }
+        None => app_log("backend NOT FOUND in exe-parent search"),
+    }
+    // now build app, managing the pre-populated mutex
+    let _backend_mutex = backend_mutex;
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .manage(Backend(Mutex::new(None)))
+        .manage(Backend(_backend_mutex))
         .invoke_handler(tauri::generate_handler![quit_app])
         .setup(|app| {
             // System tray (app lives in tray, close hides to tray)
@@ -109,18 +187,8 @@ fn main() {
                 .build(app)
                 .unwrap();
 
-            #[cfg(target_os = "windows")] { let _ = Command::new("taskkill").args(["/F", "/IM", BACKEND_BIN]).creation_flags(0x08000000).status(); }
-            if let Some(path) = backend_path(app.handle()) {
-                let mut cmd = Command::new(&path);
-                #[cfg(target_os = "windows")] cmd.creation_flags(0x08000000);
-                match cmd.spawn() {
-                    Ok(child) => {
-                        #[cfg(target_os = "windows")] let job = { use std::os::windows::io::AsRawHandle; if let Some(job) = job_object::Job::create() { job.assign_process(child.as_raw_handle()); Some(job) } else { None } };
-                        *app.state::<Backend>().0.lock().unwrap() = Some(BackendChild { child, #[cfg(target_os = "windows")] _job: job });
-                    }
-                    Err(e) => eprintln!("[backend] no se pudo arrancar: {e}"),
-                }
-            } else { eprintln!("[backend] no encontrado; arrancalo manual: uvicorn App.python.main:app"); }
+            app_log(&format!("app start; exe={:?}", std::env::current_exe()));
+            #[cfg(target_os = "windows")] { let _ = Command::new("taskkill").args(["/F", "/IM", BACKEND_BIN]).creation_flags(0x08000000).status(); let _ = Command::new("taskkill").args(["/F", "/IM", "etiqueta-backend.exe"]).creation_flags(0x08000000).status(); }
             match app.get_webview_window("main") {
                 Some(window) => { let _ = window.show(); let _ = window.unminimize(); let _ = window.set_focus(); }
                 None => {}

@@ -4,13 +4,19 @@ Todas las versiones notables de EtiquetaUniBody. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 semántico.
 
-## [1.0.8] — 2026-12-14
+## [1.0.9] — 2026-12-14
 
-### Añadido
+### Corregido
 
-- **Verificación de VC++ Redistributable en el instalador**: si falta
-  `msvcp140.dll`, el instalador muestra un mensaje y abre la página de
-  descarga de Microsoft antes de instalar.
+- **Backend onefile real**: el instalador ahora incluye el backend completo (27 MB,
+  autocontenido). Antes se bundleaba solo el bootloader de 0.38 MB de la build onedir,
+  que no arrancaba en la PC de planta por falta de `_internal/`.
+- **Logging en Rust**: se crea `%APPDATA%\\EtiquetaUniBody\\app.log` desde el arranque
+  con la ruta encontrada, PID, errores de spawn y código de salida.
+- **Splash eliminado**: la app entra directo; el indicador del sidebar muestra el estado
+  del backend.
+- **VC++ Redistributable**: el instalador lo instala en silencio si falta.
+- **Guardia de build**: `beforeBuildCommand` falla si el backend pesa < 20 MB.
 
 ## [1.0.8] — 2026-12-14
 
