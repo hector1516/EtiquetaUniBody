@@ -3,6 +3,7 @@ import { api } from '../api';
 import { check } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { getVersion } from '@tauri-apps/api/app';
+import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
 
 export default function Settings() {
   const [cfg, setCfg] = useState<any>({});
@@ -15,6 +16,8 @@ export default function Settings() {
   const [appVersion, setAppVersion] = useState('');
   const [printers, setPrinters] = useState<string[]>([]);
   const [detectingPrinters, setDetectingPrinters] = useState(false);
+  const [dataInfo, setDataInfo] = useState<any>(null);
+  const [busyData, setBusyData] = useState(false);
 
   const detectPrinters = async () => {
     setDetectingPrinters(true);
@@ -28,8 +31,58 @@ export default function Settings() {
     try { setCfg(await api.get('/config')); } catch {}
     try { setTags(await api.get('/plc/tags')); } catch {}
     try { setTableStatus(await api.get('/audit/tables-status')); } catch {}
+    try { setDataInfo(await api.get('/data/info')); } catch {}
   };
   useEffect(() => { load(); getVersion().then(setAppVersion).catch(() => setAppVersion('1.0.0')); }, []);
+
+  const exportAll = async () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    const path = await saveDialog({
+      title: 'Guardar respaldo completo',
+      defaultPath: `EtiquetaUniBody-${stamp}.zip`,
+      filters: [{ name: 'Respaldo EtiquetaUniBody', extensions: ['zip'] }],
+    });
+    if (!path) return;
+    setBusyData(true);
+    try {
+      const r = await api.post('/data/export', { path });
+      const mb = (Number(r.size) / 1024 / 1024).toFixed(2);
+      alert(`Respaldo creado.\n${mb} MB · ${r.months} mes(es) de auditoría · ${r.pending} pendientes de sincronizar.\n\n${r.path}`);
+    } catch (e: any) {
+      alert('Error: ' + (e?.message || e));
+    } finally {
+      setBusyData(false);
+    }
+  };
+
+  const importAll = async () => {
+    const path = await openDialog({
+      title: 'Elegir respaldo',
+      multiple: false,
+      filters: [{ name: 'Respaldo EtiquetaUniBody', extensions: ['zip'] }],
+    });
+    if (typeof path !== 'string' || !path) return;
+    const ok = confirm(
+      'Se reemplazará la configuración, los tags y las plantillas por las del respaldo, y se fusionará la auditoría sin duplicar registros.\n\nAntes de importar se crea un respaldo automático de los datos actuales. ¿Continuar?'
+    );
+    if (!ok) return;
+    setBusyData(true);
+    try {
+      const r = await api.post('/data/import', { path });
+      alert(
+        `Importación completada.\nAjustes restaurados: ${r.config}\nMeses leídos: ${r.months}\nRegistros nuevos: ${r.inserted}\nDuplicados omitidos: ${r.skipped}\n\nRespaldo previo:\n${r.backup}`
+      );
+      load();
+    } catch (e: any) {
+      alert('Error: ' + (e?.message || e));
+    } finally {
+      setBusyData(false);
+    }
+  };
+
+  const openDataDir = async () => {
+    try { await api.post('/data/open'); } catch (e: any) { alert('Error: ' + (e?.message || e)); }
+  };
 
   const saveCfg = async (keys: string[]) => {
     const vals: any = {};
@@ -240,10 +293,25 @@ export default function Settings() {
         </div>
 
         <div className="card p-3 space-y-2 flex-1 min-h-0 overflow-hidden">
-          <h2 className="font-semibold text-sm">Exportar / Importar configuración</h2>
-          <p className="text-xs text-[var(--text-muted)]">Guarda toda la configuración en un JSON para respaldo o mover a otra PC.</p>
-          <div className="flex gap-2">
-            <button className="btn ok text-sm" onClick={async () => {
+          <h2 className="font-semibold text-sm">Datos y respaldo</h2>
+          <p className="text-xs text-[var(--text-muted)]">
+            Todo se guarda en esta PC y sobrevive a reinstalar. El respaldo ZIP incluye configuración,
+            plantillas y la auditoría completa (un archivo por mes).
+          </p>
+          <div className="text-[11px] font-mono text-[var(--text-muted)] truncate" title={dataInfo?.path ?? ''}>
+            {dataInfo?.path ?? 'Cargando…'}
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <button className="btn ok text-sm" disabled={busyData} onClick={exportAll}>Exportar todo (ZIP)</button>
+            <button className="btn ghost text-sm" disabled={busyData} onClick={importAll}>Importar respaldo</button>
+            <button className="btn ghost text-sm" onClick={openDataDir}>Abrir carpeta</button>
+          </div>
+          <div className="text-xs text-[var(--text-muted)]">
+            {dataInfo ? `${dataInfo.months?.length ?? 0} mes(es) · ${dataInfo.pending ?? 0} pendientes de sincronizar` : ''}
+            {dataInfo?.portable ? ' · modo portable' : ''}
+          </div>
+          <div className="flex gap-2 flex-wrap pt-1">
+            <button className="btn ghost text-xs" onClick={async () => {
               try {
                 const data = await api.get('/config/export');
                 const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -252,9 +320,9 @@ export default function Settings() {
                 a.href = url; a.download = 'etiquetaunibody-config.json'; a.click();
                 URL.revokeObjectURL(url);
               } catch (e: any) { alert('Error: ' + (e?.message || e)); }
-            }}>Exportar</button>
-            <label className="btn ghost text-sm cursor-pointer">
-              Importar
+            }}>Solo configuración (JSON)</button>
+            <label className="btn ghost text-xs cursor-pointer">
+              Importar JSON
               <input type="file" accept="application/json" className="hidden" onChange={async (e) => {
                 const f = e.target.files?.[0];
                 if (!f) return;
@@ -262,7 +330,7 @@ export default function Settings() {
                   const text = await f.text();
                   const data = JSON.parse(text);
                   await api.post('/config/import', data);
-                  alert('Configuración importada. Recarga la página.');
+                  alert('Configuración importada.');
                   load();
                 } catch (err: any) { alert('Error: ' + (err?.message || err)); }
                 e.target.value = '';

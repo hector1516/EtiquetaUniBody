@@ -4,6 +4,30 @@ Todas las versiones notables de EtiquetaUniBody. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 semántico.
 
+## [1.1.0] — 2026-12-14
+
+### Cambiado
+
+- **Núcleo Rust**: se eliminó el backend Python y el sidecar. Toda la lógica
+  (configuración, PLC, ZPL, impresión, auditoría) corre dentro del ejecutable
+  Tauri; la interfaz usa IPC `invoke()` en lugar de HTTP.
+- **Sin dependencias de red**: la app arranca y opera en la PC de planta sin
+  internet, sin Python y sin frameworks adicionales.
+- **PLC Allen-Bradley**: lectura EtherNet/IP directa (`rust-ethernet-ip`), con
+  soporte de slot/backplane y arreglos de caracteres (SINT) para Nombre y Serie.
+- **Auditoría mensual**: la base local se separa por mes en
+  `%APPDATA%\EtiquetaUniBody\audit\YYYY-MM.db`, con migración automática de la
+  tabla `local_audit` anterior y sincronización a SQL Server por ODBC.
+- **Historial**: selector de mes y opción "Todos los meses".
+- **Datos portátiles**: nueva tarjeta "Datos y respaldo" en Configuración con
+  exportación/importación de un ZIP que incluye `manifest.json`, `config.json`,
+  base núcleo y todas las bases mensuales. La importación crea un respaldo previo
+  y fusiona la auditoría sin duplicar registros.
+- **Modo portable**: si existe una carpeta `data\` junto al ejecutable, se usa
+  como carpeta de datos.
+- **Instalador**: se quitó el binario externo; se conserva la instalación
+  silenciosa del VC++ Redistributable.
+
 ## [1.0.9] — 2026-12-14
 
 ### Corregido
